@@ -1,8 +1,30 @@
 // src/proxy.ts
 import { createServerClient } from '@supabase/ssr'
+import { getAuth } from '@/lib/auth'
+import { usesTursoAuth } from '@/db/app-client'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
+  if (usesTursoAuth()) {
+    const pathname = request.nextUrl.pathname
+    if (pathname === '/') return NextResponse.next({ request })
+    const session = await getAuth().api.getSession({
+      headers: request.headers,
+      query: { disableRefresh: true },
+    })
+    const isAuthPage = pathname.startsWith('/auth/')
+    if (!session && pathname.startsWith('/api/')) {
+      return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    }
+    if (Boolean(session) === isAuthPage) {
+      const url = request.nextUrl.clone()
+      url.pathname = session ? '/dashboard' : '/auth/login'
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
+    return NextResponse.next({ request })
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(

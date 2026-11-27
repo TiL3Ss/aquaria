@@ -1,7 +1,8 @@
 // src/app/api/muestreo/route.ts
 
+import { loadTursoMuestreo, useTursoMuestreo } from '@/db/muestreo'
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/utils/supabase/server'
+import { createClient } from '@/db/app-client'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -15,6 +16,19 @@ export async function GET(req: NextRequest) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+
+  if (useTursoMuestreo()) {
+    const result = await loadTursoMuestreo(user.id, { slug: moduleSlug, date: sessionDate }, true)
+    return NextResponse.json(result && {
+      session: result.session,
+      estanques: result.estanques.map(tank => ({
+        sort_order: tank.sort_order, numero_estanque: tank.numero_estanque,
+        fecha: tank.fecha, grupo: tank.grupo, responsable: tank.responsable,
+        observaciones: tank.observaciones ?? '',
+        peces: tank.peces.map(({ numero_pez, peso, op_izq, op_der }) => ({ numero_pez, peso, op_izq, op_der })),
+      })),
+    })
+  }
 
   let session: any = null
 

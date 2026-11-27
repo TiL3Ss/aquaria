@@ -5,20 +5,30 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
+import { runAuthAction } from '@/lib/auth-action'
+import { usesTurso } from '@/db/queries'
+import { usesTursoAuth } from '@/db/app-client'
 import { cleanRut, validateRut } from '@/lib/rut'
 
 
 export async function login(formData: FormData) {
-  const supabase = await createClient()
-
-  const rut = formData.get('rut') as string
-  const password = formData.get('password') as string
+  const rut = String(formData.get('rut') ?? '')
+  const password = String(formData.get('password') ?? '')
   const cleanedRut = cleanRut(rut)
 
   if (!validateRut(cleanedRut)) {
     redirect('/auth/login?error=RUT+inválido')
   }
 
+  if (usesTursoAuth()) {
+    const response = await runAuthAction('sign-in/username', { username: cleanedRut.toLowerCase(), password })
+    if (response.status === 429) redirect('/auth/login?error=Demasiados+intentos.+Intenta+más+tarde.')
+    if (!response.ok) redirect('/auth/login?error=RUT+o+contraseña+incorrectos')
+    revalidatePath('/', 'layout')
+    redirect('/dashboard')
+  }
+
+  const supabase = await createClient()
   const { data: email } = await supabase
     .rpc('get_email_by_rut', { p_rut: cleanedRut })
 
@@ -40,6 +50,7 @@ export async function login(formData: FormData) {
 }
 
 export async function register(formData: FormData) {
+  if (usesTurso()) redirect('/auth/login?error=El+registro+está+temporalmente+deshabilitado')
   const supabase = await createClient()
 
   const fullName = (formData.get('full_name') as string)?.trim()
@@ -73,8 +84,12 @@ export async function register(formData: FormData) {
 }
 
 export async function logout() {
-  const supabase = await createClient()
-  await supabase.auth.signOut()
+  if (usesTursoAuth()) {
+    await runAuthAction('sign-out', {})
+  } else {
+    const supabase = await createClient()
+    await supabase.auth.signOut()
+  }
   revalidatePath('/', 'layout')
   redirect('/auth/login')
 }
@@ -94,6 +109,7 @@ export async function verifyAccessCode(code: string): Promise<{ ok: boolean }> {
 // Reset password flow
 
 export async function forgotPassword(formData: FormData) {
+  if (usesTursoAuth()) redirect('/auth/login?error=La+recuperación+de+contraseñas+está+temporalmente+deshabilitada')
   const supabase = await createClient()
 
   const rut = formData.get('rut') as string
@@ -122,6 +138,7 @@ export async function forgotPassword(formData: FormData) {
 }
 
 export async function resetPassword(formData: FormData) {
+  if (usesTursoAuth()) redirect('/auth/login?error=La+recuperación+de+contraseñas+está+temporalmente+deshabilitada')
   const supabase = await createClient()
 
   const password = formData.get('password') as string

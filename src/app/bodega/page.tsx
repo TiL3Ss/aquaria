@@ -1,6 +1,6 @@
 // src/app/bodega/page.tsx
 import { redirect }        from 'next/navigation'
-import { createClient }    from '@/utils/supabase/server'
+import { createClient }    from '@/db/app-client'
 import BodegaClient        from './BodegaClient'
 import {
   getBodegaConfig,

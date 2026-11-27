@@ -1,8 +1,9 @@
 'use server'
 
+import { listTursoMuestreo, useTursoMuestreo } from '@/db/muestreo'
 import { revalidatePath } from 'next/cache'
 import { redirect }        from 'next/navigation'
-import { createClient }    from '@/utils/supabase/server'
+import { createClient, dataWriteError, withDataWrite }    from '@/db/app-client'
 import type { Shift, LogFull, CustomChecklistTask } from '@/types'
 import { CHECKLIST_ITEMS, isFRY } from '@/types'
 
@@ -45,12 +46,19 @@ export async function getLogsForMonth(
   })
 
   // ── 2. Muestreos del módulo en el mes ────────────────────
-  const { data: muestreoData } = await supabase
-    .from('muestreo_sessions')
-    .select('session_date')
-    .eq('module_slug', moduleSlug)
-    .gte('session_date', startDate)
-    .lte('session_date', endDate)
+  let muestreoData: { session_date: string | null }[] | null = null
+  if (useTursoMuestreo()) {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user) muestreoData = await listTursoMuestreo(moduleSlug, startDate, endDate)
+  } else {
+    const { data } = await supabase
+      .from('muestreo_sessions')
+      .select('session_date')
+      .eq('module_slug', moduleSlug)
+      .gte('session_date', startDate)
+      .lte('session_date', endDate)
+    muestreoData = data
+  }
 
   const muestreosResult: Record<string, boolean> = {}
   muestreoData?.forEach((m) => {
@@ -157,148 +165,157 @@ export async function createLog(data: Record<string, unknown>) {
   const operatorName = data.operator_name as string
   const notes        = data.notes         as string
 
-  const { data: module } = await supabase
-    .from('modules').select('id').eq('slug', moduleSlug.toLowerCase()).single()
-  if (!module) return { error: 'Módulo no encontrado' }
+  try {
+    const result = await withDataWrite(supabase, async supabase => {
+      const { data: module } = await supabase
+        .from('modules').select('id').eq('slug', moduleSlug.toLowerCase()).single()
+      if (!module) return { error: 'Módulo no encontrado' }
 
-  const { data: log, error: logError } = await supabase
-    .from('logs')
-    .insert({
-      user_id:              user.id,
-      module_id:            module.id,
-      log_date:             date,
-      shift,
-      operator_name:        operatorName,
-      notes:                notes || null,
-      additional_operators: data.additional_operators as string | null,
-    })
-    .select().single()
+      const { data: log, error: logError } = await supabase
+        .from('logs')
+        .insert({
+          user_id:              user.id,
+          module_id:            module.id,
+          log_date:             date,
+          shift,
+          operator_name:        operatorName,
+          notes:                notes || null,
+          additional_operators: data.additional_operators as string | null,
+        })
+        .select().single()
 
-  if (logError) {
-    if (logError.code === '23505') return { error: 'Ya existe una bitácora para ese turno' }
-    return { error: logError.message }
-  }
-
-  // Parámetros base
-  await supabase.from('log_parameters').insert({
-    log_id:             log.id,
-    pump_main_bar:      data.pump_main_bar      as number | null,
-    pump_biofilter_bar: data.pump_biofilter_bar as number | null,
-    flowmeter_lpm:      data.flowmeter_lpm      as number | null,
-    flowmeter_room_lpm: data.flowmeter_room_lpm as number | null,
-    buffer_tank_bar:    data.buffer_tank_bar    as number | null,
-    water_intake:       data.water_intake       as number | null,
-    ozone_pct:          data.ozone_pct          as number | null,
-    intake_value:       data.intake_value       as number | null,
-    osmosis_value:      data.osmosis_value      as string | null,
-    ph_ff:              data.ph_ff              as number | null,
-    salinity_ff:        data.salinity_ff        as number | null,
-    orp_ff:             data.orp_ff             as number | null,
-    bicarbonate_kg:     data.bicarbonate_kg     as number | null,
-    chloride_kg:        data.chloride_kg        as number | null,
-    well_level:         data.well_level         as string | null,
-    chemical_b_kg:      data.chemical_b_kg      as number | null,
-    chemical_cc:        data.chemical_cc        as number | null,
-    metabisulfite:      data.metabisulfite      as number | null,
-    feeding_type:       data.feeding_type       as string | null,
-    feeding_amount:     data.feeding_amount     as number | null,
-    pozo_intake_m3h: data.pozo_intake_m3h as number | null,
-  })
-  
-  // Checklist
-  const checklistKeys = data.checklist_keys as string[]
-  if (checklistKeys?.length > 0) {
-    await supabase.from('checklist_responses').insert(
-      checklistKeys.map(key => ({
-        log_id:   log.id,
-        item_key: key,
-        checked:  (data[`check_${key}`] as boolean) ?? false,
-      }))
-    )
-  }
-
-  // Fisicoquímicos base
-  const fqEntries = data.fisicoquimicos as Record<string, unknown>[]
-  if (fqEntries?.length > 0) {
-    const nonEmptyFq = fqEntries.filter(e =>
-      e.o2_saturation !== null || e.dissolved_o2 !== null || e.temperature !== null
-    )
-    if (nonEmptyFq.length > 0) {
-      const { error: fqError } = await supabase.from('fisicoquimicos').insert(
-        nonEmptyFq.map(e => ({ log_id: log.id, ...e }))
-      )
-      if (fqError) console.error('[createLog] Error insertando fisicoquímicos:', fqError.message)
-    }
-  }
-
-  // Pozo
-  const pozoEntries = data.pozo as Record<string, unknown>[]
-  if (pozoEntries?.length > 0) {
-    const nonEmptyPozo = pozoEntries.filter(e =>
-      e.temperature !== null || e.o2_saturation !== null || e.dissolved_o2 !== null
-    )
-    if (nonEmptyPozo.length > 0) {
-      const { error: pozoError } = await supabase.from('pozo_readings').insert(
-        nonEmptyPozo.map(e => ({ log_id: log.id, ...e }))
-      )
-      if (pozoError) console.error('[createLog] Error insertando pozo:', pozoError.message)
-    }
-  }
-
-  // ── FRY — datos específicos ────────────────────────────────
-  if (isFRY(moduleSlug)) {
-    // 1. Parámetros numéricos (5 slots)
-    const fryNumeric = data.fryNumericParams as Record<string, unknown>[]
-    if (fryNumeric?.length > 0) {
-      const nonEmpty = fryNumeric.filter(e =>
-        e.temperature !== null || e.ph !== null ||
-        e.salinity !== null    || e.ozone_pct !== null || e.orp !== null
-      )
-      if (nonEmpty.length > 0) {
-        const { error } = await supabase.from('fry_numeric_params').insert(
-          nonEmpty.map(e => ({ log_id: log.id, ...e }))
-        )
-        if (error) console.error('[createLog] Error insertando fry_numeric_params:', error.message)
+      if (logError) {
+        if (logError.code === '23505') return { error: 'Ya existe una bitácora para ese turno' }
+        return { error: logError.message }
       }
-    }
 
-    // 2. Encabezados de slot (presión O₂)
-    const fryHeaders = data.frySlotHeaders as Record<string, unknown>[]
-    if (fryHeaders?.length > 0) {
-      const nonEmpty = fryHeaders.filter(e => e.o2_pressure_bar !== null)
-      if (nonEmpty.length > 0) {
-        const { error } = await supabase.from('fry_slot_header').insert(
-          nonEmpty.map(e => ({ log_id: log.id, ...e }))
-        )
-        if (error) console.error('[createLog] Error insertando fry_slot_header:', error.message)
-      }
-    }
-
-    // 3. Lecturas por TK
-    const fryTanks = data.fryTankReadings as Record<string, unknown>[]
-    if (fryTanks?.length > 0) {
-      const nonEmpty = fryTanks.filter(e =>
-        e.o2_saturation !== null || e.dissolved_o2 !== null ||
-        e.tank_intake_m3h !== null || e.base_ml !== null ||
-        e.dose_ml !== null || e.fish_behavior !== null || e.feed_loss !== null
-      )
-      if (nonEmpty.length > 0) {
-        const { error } = await supabase.from('fry_tank_readings').insert(
-          nonEmpty.map(e => ({ log_id: log.id, ...e }))
-        )
-        if (error) console.error('[createLog] Error insertando fry_tank_readings:', error.message)
-      }
-    }
-
-    // 4. Sala de máquinas
-    const machineRoom = data.fryMachineRoom as Record<string, unknown> | null
-    if (machineRoom && Object.values(machineRoom).some(v => v !== null && v !== undefined)) {
-      const { error } = await supabase.from('fry_machine_room').insert({
-        log_id: log.id,
-        ...machineRoom,
+      // Parámetros base
+      await supabase.from('log_parameters').insert({
+        log_id:             log.id,
+        pump_main_bar:      data.pump_main_bar      as number | null,
+        pump_biofilter_bar: data.pump_biofilter_bar as number | null,
+        flowmeter_lpm:      data.flowmeter_lpm      as number | null,
+        flowmeter_room_lpm: data.flowmeter_room_lpm as number | null,
+        buffer_tank_bar:    data.buffer_tank_bar    as number | null,
+        water_intake:       data.water_intake       as number | null,
+        ozone_pct:          data.ozone_pct          as number | null,
+        intake_value:       data.intake_value       as number | null,
+        osmosis_value:      data.osmosis_value      as string | null,
+        ph_ff:              data.ph_ff              as number | null,
+        salinity_ff:        data.salinity_ff        as number | null,
+        orp_ff:             data.orp_ff             as number | null,
+        bicarbonate_kg:     data.bicarbonate_kg     as number | null,
+        chloride_kg:        data.chloride_kg        as number | null,
+        well_level:         data.well_level         as string | null,
+        chemical_b_kg:      data.chemical_b_kg      as number | null,
+        chemical_cc:        data.chemical_cc        as number | null,
+        metabisulfite:      data.metabisulfite      as number | null,
+        feeding_type:       data.feeding_type       as string | null,
+        feeding_amount:     data.feeding_amount     as number | null,
+        pozo_intake_m3h: data.pozo_intake_m3h as number | null,
       })
-      if (error) console.error('[createLog] Error insertando fry_machine_room:', error.message)
-    }
+  
+      // Checklist
+      const checklistKeys = data.checklist_keys as string[]
+      if (checklistKeys?.length > 0) {
+        await supabase.from('checklist_responses').insert(
+          checklistKeys.map(key => ({
+            log_id:   log.id,
+            item_key: key,
+            checked:  (data[`check_${key}`] as boolean) ?? false,
+          }))
+        )
+      }
+
+      // Fisicoquímicos base
+      const fqEntries = data.fisicoquimicos as Record<string, unknown>[]
+      if (fqEntries?.length > 0) {
+        const nonEmptyFq = fqEntries.filter(e =>
+          e.o2_saturation !== null || e.dissolved_o2 !== null || e.temperature !== null
+        )
+        if (nonEmptyFq.length > 0) {
+          const { error: fqError } = await supabase.from('fisicoquimicos').insert(
+            nonEmptyFq.map(e => ({ ...e, log_id: log.id }))
+          )
+          if (fqError) console.error('[createLog] Error insertando fisicoquímicos:', fqError.message)
+        }
+      }
+
+      // Pozo
+      const pozoEntries = data.pozo as Record<string, unknown>[]
+      if (pozoEntries?.length > 0) {
+        const nonEmptyPozo = pozoEntries.filter(e =>
+          e.temperature !== null || e.o2_saturation !== null || e.dissolved_o2 !== null
+        )
+        if (nonEmptyPozo.length > 0) {
+          const { error: pozoError } = await supabase.from('pozo_readings').insert(
+            nonEmptyPozo.map(e => ({ ...e, log_id: log.id }))
+          )
+          if (pozoError) console.error('[createLog] Error insertando pozo:', pozoError.message)
+        }
+      }
+
+      // ── FRY — datos específicos ────────────────────────────────
+      if (isFRY(moduleSlug)) {
+        // 1. Parámetros numéricos (5 slots)
+        const fryNumeric = data.fryNumericParams as Record<string, unknown>[]
+        if (fryNumeric?.length > 0) {
+          const nonEmpty = fryNumeric.filter(e =>
+            e.temperature !== null || e.ph !== null ||
+            e.salinity !== null    || e.ozone_pct !== null || e.orp !== null
+          )
+          if (nonEmpty.length > 0) {
+            const { error } = await supabase.from('fry_numeric_params').insert(
+              nonEmpty.map(e => ({ ...e, log_id: log.id }))
+            )
+            if (error) console.error('[createLog] Error insertando fry_numeric_params:', error.message)
+          }
+        }
+
+        // 2. Encabezados de slot (presión O₂)
+        const fryHeaders = data.frySlotHeaders as Record<string, unknown>[]
+        if (fryHeaders?.length > 0) {
+          const nonEmpty = fryHeaders.filter(e => e.o2_pressure_bar !== null)
+          if (nonEmpty.length > 0) {
+            const { error } = await supabase.from('fry_slot_header').insert(
+              nonEmpty.map(e => ({ ...e, log_id: log.id }))
+            )
+            if (error) console.error('[createLog] Error insertando fry_slot_header:', error.message)
+          }
+        }
+
+        // 3. Lecturas por TK
+        const fryTanks = data.fryTankReadings as Record<string, unknown>[]
+        if (fryTanks?.length > 0) {
+          const nonEmpty = fryTanks.filter(e =>
+            e.o2_saturation !== null || e.dissolved_o2 !== null ||
+            e.tank_intake_m3h !== null || e.base_ml !== null ||
+            e.dose_ml !== null || e.fish_behavior !== null || e.feed_loss !== null
+          )
+          if (nonEmpty.length > 0) {
+            const { error } = await supabase.from('fry_tank_readings').insert(
+              nonEmpty.map(e => ({ ...e, log_id: log.id }))
+            )
+            if (error) console.error('[createLog] Error insertando fry_tank_readings:', error.message)
+          }
+        }
+
+        // 4. Sala de máquinas
+        const machineRoom = data.fryMachineRoom as Record<string, unknown> | null
+        if (machineRoom && Object.values(machineRoom).some(v => v !== null && v !== undefined)) {
+          const { error } = await supabase.from('fry_machine_room').insert({
+            log_id: log.id,
+            ...machineRoom,
+          })
+          if (error) console.error('[createLog] Error insertando fry_machine_room:', error.message)
+        }
+      }
+      return {}
+    })
+    if (result.error) return result
+  } catch (error) {
+    const message = dataWriteError(error)
+    return { error: message === 'Ya existe un registro con esos datos' ? 'Ya existe una bitácora para ese turno' : message }
   }
 
   revalidatePath(`/dashboard?module=${moduleSlug}`)
@@ -312,114 +329,125 @@ export async function updateLog(logId: string, data: Record<string, unknown>) {
 
   const moduleSlug = data.module_slug as string | undefined
 
-  await supabase.from('logs')
-    .update({
-      operator_name:        data.operator_name as string,
-      notes:                (data.notes as string) || null,
-      additional_operators: data.additional_operators as string | null,
+  try {
+    const result = await withDataWrite(supabase, async supabase => {
+      const { data: ownedLog } = await supabase.from('logs').select('id').eq('id', logId).eq('user_id', user.id)
+      if (!ownedLog?.length) return { error: 'No tienes permiso para editar esta bitácora' }
+
+      await supabase.from('logs')
+        .update({
+          operator_name:        data.operator_name as string,
+          notes:                (data.notes as string) || null,
+          additional_operators: data.additional_operators as string | null,
+        })
+        .eq('id', logId)
+
+      await supabase.from('log_parameters')
+        .update({
+          pump_main_bar:      data.pump_main_bar      as number | null,
+          pump_biofilter_bar: data.pump_biofilter_bar as number | null,
+          flowmeter_lpm:      data.flowmeter_lpm      as number | null,
+          flowmeter_room_lpm: data.flowmeter_room_lpm as number | null,
+          buffer_tank_bar:    data.buffer_tank_bar    as number | null,
+          water_intake:       data.water_intake       as number | null,
+          ozone_pct:          data.ozone_pct          as number | null,
+          intake_value:       data.intake_value       as number | null,
+          osmosis_value:      data.osmosis_value      as string | null,
+          ph_ff:              data.ph_ff              as number | null,
+          salinity_ff:        data.salinity_ff        as number | null,
+          orp_ff:             data.orp_ff             as number | null,
+          bicarbonate_kg:     data.bicarbonate_kg     as number | null,
+          chloride_kg:        data.chloride_kg        as number | null,
+          well_level:         data.well_level         as string | null,
+          chemical_b_kg:      data.chemical_b_kg      as number | null,
+          chemical_cc:        data.chemical_cc        as number | null,
+          metabisulfite:      data.metabisulfite      as number | null,
+          feeding_type:       data.feeding_type       as string | null,
+          feeding_amount:     data.feeding_amount     as number | null,
+          pozo_intake_m3h: data.pozo_intake_m3h as number | null,
+        })
+        .eq('log_id', logId)
+
+      // Checklist
+      const checklistKeys = data.checklist_keys as string[]
+      if (checklistKeys?.length > 0) {
+        await supabase.from('checklist_responses').upsert(
+          checklistKeys.map((key) => ({
+            log_id:   logId,
+            item_key: key,
+            checked:  (data[`check_${key}`] as boolean) ?? false,
+          })),
+          { onConflict: 'log_id,item_key' }
+        )
+      }
+
+      // Fisicoquímicos base
+      const fqEntries = data.fisicoquimicos as Record<string, unknown>[]
+      if (fqEntries?.length > 0) {
+        const { error: fqError } = await supabase.from('fisicoquimicos').upsert(
+          fqEntries.map(e => ({ ...e, log_id: logId })),
+          { onConflict: 'log_id,identifier,time_slot' }
+        )
+        if (fqError) console.error('[updateLog] Error en upsert fisicoquímicos:', fqError.message)
+      }
+
+      // Pozo
+      const pozoEntries = data.pozo as Record<string, unknown>[]
+      if (pozoEntries?.length > 0) {
+        const { error: pozoError } = await supabase.from('pozo_readings').upsert(
+          pozoEntries.map(e => ({ ...e, log_id: logId })),
+          { onConflict: 'log_id,time_slot' }
+        )
+        if (pozoError) console.error('[updateLog] Error en upsert pozo:', pozoError.message)
+      }
+
+      // ── FRY — upserts ─────────────────────────────────────────
+      if (moduleSlug && isFRY(moduleSlug)) {
+        // 1. Parámetros numéricos
+        const fryNumeric = data.fryNumericParams as Record<string, unknown>[]
+        if (fryNumeric?.length > 0) {
+          const { error } = await supabase.from('fry_numeric_params').upsert(
+            fryNumeric.map(e => ({ ...e, log_id: logId })),
+            { onConflict: 'log_id,slot_number' }
+          )
+          if (error) console.error('[updateLog] Error en upsert fry_numeric_params:', error.message)
+        }
+
+        // 2. Encabezados de slot
+        const fryHeaders = data.frySlotHeaders as Record<string, unknown>[]
+        if (fryHeaders?.length > 0) {
+          const { error } = await supabase.from('fry_slot_header').upsert(
+            fryHeaders.map(e => ({ ...e, log_id: logId })),
+            { onConflict: 'log_id,time_slot' }
+          )
+          if (error) console.error('[updateLog] Error en upsert fry_slot_header:', error.message)
+        }
+
+        // 3. Lecturas por TK
+        const fryTanks = data.fryTankReadings as Record<string, unknown>[]
+        if (fryTanks?.length > 0) {
+          const { error } = await supabase.from('fry_tank_readings').upsert(
+            fryTanks.map(e => ({ ...e, log_id: logId })),
+            { onConflict: 'log_id,time_slot,identifier' }
+          )
+          if (error) console.error('[updateLog] Error en upsert fry_tank_readings:', error.message)
+        }
+
+        // 4. Sala de máquinas
+        const machineRoom = data.fryMachineRoom as Record<string, unknown> | null
+        if (machineRoom) {
+          const { error } = await supabase.from('fry_machine_room').upsert(
+            { ...machineRoom, log_id: logId },
+            { onConflict: 'log_id' }
+          )
+          if (error) console.error('[updateLog] Error en upsert fry_machine_room:', error.message)
+        }
+      }
+      return {}
     })
-    .eq('id', logId)
-
-  await supabase.from('log_parameters')
-    .update({
-      pump_main_bar:      data.pump_main_bar      as number | null,
-      pump_biofilter_bar: data.pump_biofilter_bar as number | null,
-      flowmeter_lpm:      data.flowmeter_lpm      as number | null,
-      flowmeter_room_lpm: data.flowmeter_room_lpm as number | null,
-      buffer_tank_bar:    data.buffer_tank_bar    as number | null,
-      water_intake:       data.water_intake       as number | null,
-      ozone_pct:          data.ozone_pct          as number | null,
-      intake_value:       data.intake_value       as number | null,
-      osmosis_value:      data.osmosis_value      as string | null,
-      ph_ff:              data.ph_ff              as number | null,
-      salinity_ff:        data.salinity_ff        as number | null,
-      orp_ff:             data.orp_ff             as number | null,
-      bicarbonate_kg:     data.bicarbonate_kg     as number | null,
-      chloride_kg:        data.chloride_kg        as number | null,
-      well_level:         data.well_level         as string | null,
-      chemical_b_kg:      data.chemical_b_kg      as number | null,
-      chemical_cc:        data.chemical_cc        as number | null,
-      metabisulfite:      data.metabisulfite      as number | null,
-      feeding_type:       data.feeding_type       as string | null,
-      feeding_amount:     data.feeding_amount     as number | null,
-      pozo_intake_m3h: data.pozo_intake_m3h as number | null,
-    })
-    .eq('log_id', logId)
-
-  // Checklist
-  const checklistKeys = data.checklist_keys as string[]
-  if (checklistKeys?.length > 0) {
-    await supabase.from('checklist_responses').upsert(
-      checklistKeys.map((key) => ({
-        log_id:   logId,
-        item_key: key,
-        checked:  (data[`check_${key}`] as boolean) ?? false,
-      })),
-      { onConflict: 'log_id,item_key' }
-    )
-  }
-
-  // Fisicoquímicos base
-  const fqEntries = data.fisicoquimicos as Record<string, unknown>[]
-  if (fqEntries?.length > 0) {
-    const { error: fqError } = await supabase.from('fisicoquimicos').upsert(
-      fqEntries.map(e => ({ log_id: logId, ...e })),
-      { onConflict: 'log_id,identifier,time_slot' }
-    )
-    if (fqError) console.error('[updateLog] Error en upsert fisicoquímicos:', fqError.message)
-  }
-
-  // Pozo
-  const pozoEntries = data.pozo as Record<string, unknown>[]
-  if (pozoEntries?.length > 0) {
-    const { error: pozoError } = await supabase.from('pozo_readings').upsert(
-      pozoEntries.map(e => ({ log_id: logId, ...e })),
-      { onConflict: 'log_id,time_slot' }
-    )
-    if (pozoError) console.error('[updateLog] Error en upsert pozo:', pozoError.message)
-  }
-
-  // ── FRY — upserts ─────────────────────────────────────────
-  if (moduleSlug && isFRY(moduleSlug)) {
-    // 1. Parámetros numéricos
-    const fryNumeric = data.fryNumericParams as Record<string, unknown>[]
-    if (fryNumeric?.length > 0) {
-      const { error } = await supabase.from('fry_numeric_params').upsert(
-        fryNumeric.map(e => ({ log_id: logId, ...e })),
-        { onConflict: 'log_id,slot_number' }
-      )
-      if (error) console.error('[updateLog] Error en upsert fry_numeric_params:', error.message)
-    }
-
-    // 2. Encabezados de slot
-    const fryHeaders = data.frySlotHeaders as Record<string, unknown>[]
-    if (fryHeaders?.length > 0) {
-      const { error } = await supabase.from('fry_slot_header').upsert(
-        fryHeaders.map(e => ({ log_id: logId, ...e })),
-        { onConflict: 'log_id,time_slot' }
-      )
-      if (error) console.error('[updateLog] Error en upsert fry_slot_header:', error.message)
-    }
-
-    // 3. Lecturas por TK
-    const fryTanks = data.fryTankReadings as Record<string, unknown>[]
-    if (fryTanks?.length > 0) {
-      const { error } = await supabase.from('fry_tank_readings').upsert(
-        fryTanks.map(e => ({ log_id: logId, ...e })),
-        { onConflict: 'log_id,time_slot,identifier' }
-      )
-      if (error) console.error('[updateLog] Error en upsert fry_tank_readings:', error.message)
-    }
-
-    // 4. Sala de máquinas
-    const machineRoom = data.fryMachineRoom as Record<string, unknown> | null
-    if (machineRoom) {
-      const { error } = await supabase.from('fry_machine_room').upsert(
-        { log_id: logId, ...machineRoom },
-        { onConflict: 'log_id' }
-      )
-      if (error) console.error('[updateLog] Error en upsert fry_machine_room:', error.message)
-    }
+    if (result.error) return result
+  } catch (error) {
+    return { error: dataWriteError(error) }
   }
 
   revalidatePath('/bitacora')
@@ -454,12 +482,12 @@ export type ChecklistConfigItem = {
 export async function getChecklistConfig(moduleSlug: string): Promise<ChecklistConfigItem[]> {
   const supabase = await createClient()
 
-  const { data: existing } = await supabase
-    .from('checklist_module_config')
+  const load = () => supabase.from('checklist_module_config')
     .select('*')
     .eq('module_slug', moduleSlug)
     .order('sort_order', { ascending: true, nullsFirst: false })
 
+  const { data: existing } = await load()
   if (existing && existing.length > 0) return existing
 
   const BASE_ITEMS = [
@@ -478,7 +506,7 @@ export async function getChecklistConfig(moduleSlug: string): Promise<ChecklistC
     })))
     .select()
 
-  return inserted ?? []
+  return inserted ?? (await load()).data ?? []
 }
 
 export async function updateChecklistConfigItem(id: string, label: string): Promise<{ error?: string }> {
@@ -523,14 +551,19 @@ export async function reorderChecklistConfig(
   orderedIds: string[]
 ): Promise<{ error?: string }> {
   const supabase = await createClient()
-  // Upsert de cada item con su nuevo sort_order
-  const updates = orderedIds.map((id, index) =>
-    supabase
-      .from('checklist_module_config')
-      .update({ sort_order: index })
-      .eq('id', id)
-  )
-  await Promise.all(updates)
+  try {
+    const result = await withDataWrite(supabase, async supabase => {
+      for (const [index, id] of orderedIds.entries()) {
+        const { error } = await supabase.from('checklist_module_config')
+          .update({ sort_order: index }).eq('id', id)
+        if (error) return { error: error.message }
+      }
+      return {}
+    })
+    if (result.error) return result
+  } catch (error) {
+    return { error: dataWriteError(error) }
+  }
   revalidatePath('/bitacora')
   return {}
 }

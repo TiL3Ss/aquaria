@@ -2,7 +2,7 @@
 'use server'
 
 import { revalidatePath }  from 'next/cache'
-import { createClient }    from '@/utils/supabase/server'
+import { createClient, dataWriteError, withDataWrite }    from '@/db/app-client'
 import type {
   FfFeedingPlanFull, SobranteVariant, DietaVariant, FfTkId, PlanRowCell,
 } from '@/types/index'
@@ -124,60 +124,62 @@ export async function upsertFeedingPlan(payload: {
   const c1pct = toN(calibre1Pct)
   const c2pct = toN(calibre2Pct)
 
-  // Upsert cabecera
-  const { data: plan, error: planErr } = await supabase
-  .from('ff_feeding_plan')
-  .upsert({
-    log_id:           logId,
-    sobrante_variant: sobranteVariant,
-    dieta_variant:    dietaVariant,
-    calibre_1:        calibre1 || null,
-    calibre_2:        (dietaVariant === '2_calibres' || dietaVariant === '2_calibres_tolva' || dietaVariant === '2_calibres_ambos')
-                        ? (calibre2 || null) : null,
-    calibre_1_pct:    (dietaVariant === '2_calibres' || dietaVariant === '2_calibres_tolva' || dietaVariant === '2_calibres_ambos')
-                        ? c1pct : null,
-    calibre_2_pct:    (dietaVariant === '2_calibres' || dietaVariant === '2_calibres_tolva' || dietaVariant === '2_calibres_ambos')
-                        ? c2pct : null,
-    updated_at:       new Date().toISOString(),
-  }, { onConflict: 'log_id' })
-  .select()
-  .single()
-  if (planErr || !plan) return { error: planErr?.message ?? 'Error al guardar el plan' }
+  try {
+    const result = await withDataWrite(supabase, async supabase => {
+      // Upsert cabecera
+      const { data: plan, error: planErr } = await supabase
+      .from('ff_feeding_plan')
+      .upsert({
+        log_id:           logId,
+        sobrante_variant: sobranteVariant,
+        dieta_variant:    dietaVariant,
+        calibre_1:        calibre1 || null,
+        calibre_2:        (dietaVariant === '2_calibres' || dietaVariant === '2_calibres_tolva' || dietaVariant === '2_calibres_ambos')
+                            ? (calibre2 || null) : null,
+        calibre_1_pct:    (dietaVariant === '2_calibres' || dietaVariant === '2_calibres_tolva' || dietaVariant === '2_calibres_ambos')
+                            ? c1pct : null,
+        calibre_2_pct:    (dietaVariant === '2_calibres' || dietaVariant === '2_calibres_tolva' || dietaVariant === '2_calibres_ambos')
+                            ? c2pct : null,
+        updated_at:       new Date().toISOString(),
+      }, { onConflict: 'log_id' })
+      .select()
+      .single()
+      if (planErr || !plan) return { error: planErr?.message ?? 'Error al guardar el plan' }
 
-// En el map de rowsToUpsert, agrega los campos nuevos:
-const rowsToUpsert = FF_TK_IDS.map(tkId => {
-  const cell = rows[tkId] ?? {}
-  const real = computeReal(cell, sobranteVariant, dietaVariant, c1pct, c2pct)
-  const sTotal = sobranteVariant === 'balde_tolva'
-    ? (toN(cell.sobrante_balde_kg) !== null || toN(cell.sobrante_tolva_kg) !== null
-        ? round3((toN(cell.sobrante_balde_kg) ?? 0) + (toN(cell.sobrante_tolva_kg) ?? 0))
-        : null)
-    : toN(cell.sobrante_balde_kg)
+    // En el map de rowsToUpsert, agrega los campos nuevos:
+    const rowsToUpsert = FF_TK_IDS.map(tkId => {
+      const cell = rows[tkId] ?? {}
+      const real = computeReal(cell, sobranteVariant, dietaVariant, c1pct, c2pct)
+      return {
+        plan_id:             plan.id,
+        tk_id:               tkId,
+        sobrante_balde_kg:   toN(cell.sobrante_balde_kg),
+        sobrante_tolva_kg:   sobranteVariant === 'balde_tolva' ? toN(cell.sobrante_tolva_kg) : null,
+        dieta_tolva_kg:      toN(cell.dieta_tolva_kg),
+        dieta_tolva_cal2_kg: (dietaVariant === '2_calibres_tolva' || dietaVariant === '2_calibres_ambos')
+          ? toN(cell.dieta_tolva_cal2_kg) : null,
+        dieta_balde_cal2_kg: (dietaVariant === '2_calibres' || dietaVariant === '2_calibres_ambos')
+          ? toN(cell.dieta_balde_cal2_kg) : null,
+        dieta_balde_cal1_kg: toN(cell.dieta_balde_cal1_kg),
+        real_tolva_kg:       real.real_tolva_kg,
+        real_tolva_cal2_kg:  real.real_tolva_cal2_kg,
+        real_balde_cal1_kg:  real.real_balde_cal1_kg,
+        real_balde_cal2_kg:  real.real_balde_cal2_kg,
+        real_total_kg:       real.real_total_kg,
+      }
+    })
 
-  return {
-    plan_id:             plan.id,
-    tk_id:               tkId,
-    sobrante_balde_kg:   toN(cell.sobrante_balde_kg),
-    sobrante_tolva_kg:   sobranteVariant === 'balde_tolva' ? toN(cell.sobrante_tolva_kg) : null,
-    dieta_tolva_kg:      toN(cell.dieta_tolva_kg),
-    dieta_tolva_cal2_kg: (dietaVariant === '2_calibres_tolva' || dietaVariant === '2_calibres_ambos')
-      ? toN(cell.dieta_tolva_cal2_kg) : null,
-    dieta_balde_cal2_kg: (dietaVariant === '2_calibres' || dietaVariant === '2_calibres_ambos')
-      ? toN(cell.dieta_balde_cal2_kg) : null,
-    dieta_balde_cal1_kg: toN(cell.dieta_balde_cal1_kg),
-    real_tolva_kg:       real.real_tolva_kg,
-    real_tolva_cal2_kg:  real.real_tolva_cal2_kg,
-    real_balde_cal1_kg:  real.real_balde_cal1_kg,
-    real_balde_cal2_kg:  real.real_balde_cal2_kg,
-    real_total_kg:       real.real_total_kg,
+      const { error: rowsErr } = await supabase
+        .from('ff_feeding_plan_rows')
+        .upsert(rowsToUpsert, { onConflict: 'plan_id,tk_id' })
+
+      if (rowsErr) return { error: rowsErr.message }
+      return {}
+    })
+    if (result.error) return result
+  } catch (error) {
+    return { error: dataWriteError(error) }
   }
-})
-
-  const { error: rowsErr } = await supabase
-    .from('ff_feeding_plan_rows')
-    .upsert(rowsToUpsert, { onConflict: 'plan_id,tk_id' })
-
-  if (rowsErr) return { error: rowsErr.message }
 
   revalidatePath('/bitacora')
   return {}

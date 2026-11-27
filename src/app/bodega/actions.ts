@@ -2,7 +2,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient }   from '@/utils/supabase/server'
+import { createClient, dataWriteError, withDataWrite }   from '@/db/app-client'
 import { toRoman }         from './utils'
 
 /* ── Types ─────────────────────────────────────────────────── */
@@ -120,15 +120,23 @@ export async function updateCargoType(
 
 export async function deleteCargoType(id: string): Promise<{ error?: string }> {
   const supabase = await createClient()
-  const { count } = await supabase
-    .from('bodega_products').select('id', { count: 'exact', head: true })
-    .eq('cargo_type_id', id).eq('active', true)
-  if (count && count > 0)
-    return { error: 'No se puede eliminar: hay productos usando este tipo de carga.' }
-  const { error } = await supabase.from('bodega_cargo_types').delete().eq('id', id)
-  if (error) return { error: error.message }
-  revalidatePath('/bodega')
-  return {}
+
+  try {
+    const result = await withDataWrite(supabase, async supabase => {
+      const { count } = await supabase
+        .from('bodega_products').select('id', { count: 'exact', head: true })
+        .eq('cargo_type_id', id).eq('active', true)
+      if (count && count > 0)
+        return { error: 'No se puede eliminar: hay productos usando este tipo de carga.' }
+      const { error } = await supabase.from('bodega_cargo_types').delete().eq('id', id)
+      if (error) return { error: error.message }
+      return {}
+    })
+    if (!result.error) revalidatePath('/bodega')
+    return result
+  } catch (error) {
+    return { error: dataWriteError(error) }
+  }
 }
 
 /* ── Products ───────────────────────────────────────────────── */
@@ -158,36 +166,41 @@ export async function createProduct(payload: {
   const supabase = await createClient()
   const user = await getCurrentUser()
   if (!user) return { error: 'No autenticado' }
+  try {
+    const result = await withDataWrite(supabase, async supabase => {
+      // Verificar que el slot seccion+nivel esté libre
+      const { count } = await supabase
+        .from('bodega_products')
+        .select('id', { count: 'exact', head: true })
+        .eq('seccion', payload.seccion)
+        .eq('nivel', payload.nivel)
+        .eq('active', true)
+      if (count && count > 0)
+        return { error: `El nivel ${toRoman(payload.nivel)} de la sección ${payload.seccion} ya está ocupado.` }
 
-  // Verificar que el slot seccion+nivel esté libre
-  const { count } = await supabase
-    .from('bodega_products')
-    .select('id', { count: 'exact', head: true })
-    .eq('seccion', payload.seccion)
-    .eq('nivel', payload.nivel)
-    .eq('active', true)
-  if (count && count > 0)
-    return { error: `El nivel ${toRoman(payload.nivel)} de la sección ${payload.seccion} ya está ocupado.` }
+      const { data, error } = await supabase
+        .from('bodega_products')
+        .insert({ ...payload, created_by: user.id, active: true })
+        .select('*, cargo_type:bodega_cargo_types(*)')
+        .single()
 
-  const { data, error } = await supabase
-    .from('bodega_products')
-    .insert({ ...payload, created_by: user.id, active: true })
-    .select('*, cargo_type:bodega_cargo_types(*)')
-    .single()
+      if (error) return { error: error.message }
 
-  if (error) return { error: error.message }
-
-  await supabase.from('bodega_history').insert({
-    product_id:   data.id,
-    product_name: data.nombre,
-    action:       'create',
-    changes:      null,
-    user_id:      user.id,
-    user_name:    user.full_name,
-  })
-
-  revalidatePath('/bodega')
-  return { data: data as BodegaProduct }
+      await supabase.from('bodega_history').insert({
+        product_id:   data.id,
+        product_name: data.nombre,
+        action:       'create',
+        changes:      null,
+        user_id:      user.id,
+        user_name:    user.full_name,
+      })
+      return { data: data as BodegaProduct }
+    })
+    if (!result.error) revalidatePath('/bodega')
+    return result
+  } catch (error) {
+    return { error: dataWriteError(error) }
+  }
 }
 
 export async function updateProduct(
@@ -203,126 +216,150 @@ export async function updateProduct(
     nivel:         number
     seccion_half:  boolean
   }>,
-  oldProduct: BodegaProduct,
 ): Promise<{ error?: string }> {
   const supabase = await createClient()
   const user = await getCurrentUser()
   if (!user) return { error: 'No autenticado' }
+  try {
+    const result = await withDataWrite(supabase, async supabase => {
+      const { data: oldProduct, error: loadError } = await supabase
+        .from('bodega_products').select('*').eq('id', id).eq('active', true).single()
+      if (loadError || !oldProduct) return { error: 'No se encontró el producto activo' }
 
-  // Si cambia seccion o nivel, verificar que el destino esté libre
-  const newSeccion = payload.seccion ?? oldProduct.seccion
-  const newNivel   = payload.nivel   ?? oldProduct.nivel
-  if (newSeccion !== oldProduct.seccion || newNivel !== oldProduct.nivel) {
-    const { count } = await supabase
-      .from('bodega_products')
-      .select('id', { count: 'exact', head: true })
-      .eq('seccion', newSeccion)
-      .eq('nivel', newNivel)
-      .eq('active', true)
-      .neq('id', id)
-    if (count && count > 0)
-      return { error: `El nivel ${toRoman(newNivel)} de ${newSeccion} ya está ocupado.` }
+      // Si cambia seccion o nivel, verificar que el destino esté libre
+      const newSeccion = payload.seccion ?? oldProduct.seccion
+      const newNivel   = payload.nivel   ?? oldProduct.nivel
+      if (newSeccion !== oldProduct.seccion || newNivel !== oldProduct.nivel) {
+        const { count } = await supabase
+          .from('bodega_products')
+          .select('id', { count: 'exact', head: true })
+          .eq('seccion', newSeccion)
+          .eq('nivel', newNivel)
+          .eq('active', true)
+          .neq('id', id)
+        if (count && count > 0)
+          return { error: `El nivel ${toRoman(newNivel)} de ${newSeccion} ya está ocupado.` }
+      }
+
+      const { error } = await supabase
+        .from('bodega_products')
+        .update({ ...payload, updated_at: new Date().toISOString() })
+        .eq('id', id)
+
+      if (error) return { error: error.message }
+
+      const changes: Record<string, { from: unknown; to: unknown }> = {}
+      for (const key of Object.keys(payload) as (keyof typeof payload)[]) {
+        const oldVal = oldProduct[key as keyof BodegaProduct]
+        const newVal = payload[key]
+        if (String(oldVal) !== String(newVal)) {
+          changes[key] = { from: oldVal, to: newVal }
+        }
+      }
+
+      await supabase.from('bodega_history').insert({
+        product_id:   id,
+        product_name: payload.nombre ?? oldProduct.nombre,
+        action:       'update',
+        changes:      Object.keys(changes).length > 0 ? changes : null,
+        user_id:      user.id,
+        user_name:    user.full_name,
+      })
+      return {}
+    })
+    if (!result.error) revalidatePath('/bodega')
+    return result
+  } catch (error) {
+    return { error: dataWriteError(error) }
   }
-
-  const { error } = await supabase
-    .from('bodega_products')
-    .update({ ...payload, updated_at: new Date().toISOString() })
-    .eq('id', id)
-
-  if (error) return { error: error.message }
-
-  const changes: Record<string, { from: unknown; to: unknown }> = {}
-  for (const key of Object.keys(payload) as (keyof typeof payload)[]) {
-    const oldVal = oldProduct[key as keyof BodegaProduct]
-    const newVal = payload[key]
-    if (String(oldVal) !== String(newVal)) {
-      changes[key] = { from: oldVal, to: newVal }
-    }
-  }
-
-  await supabase.from('bodega_history').insert({
-    product_id:   id,
-    product_name: payload.nombre ?? oldProduct.nombre,
-    action:       'update',
-    changes:      Object.keys(changes).length > 0 ? changes : null,
-    user_id:      user.id,
-    user_name:    user.full_name,
-  })
-
-  revalidatePath('/bodega')
-  return {}
 }
 
 export async function deleteProduct(
   id: string,
-  nombre: string,
 ): Promise<{ error?: string }> {
   const supabase = await createClient()
   const user = await getCurrentUser()
   if (!user) return { error: 'No autenticado' }
+  try {
+    const result = await withDataWrite(supabase, async supabase => {
+      const { data: oldProduct } = await supabase
+        .from('bodega_products').select('nombre').eq('id', id).eq('active', true).single()
+      if (!oldProduct) return { error: 'No se encontró el producto activo' }
 
-  const { error } = await supabase
-    .from('bodega_products')
-    .update({ active: false, updated_at: new Date().toISOString() })
-    .eq('id', id)
+      const { error } = await supabase
+        .from('bodega_products')
+        .update({ active: false, updated_at: new Date().toISOString() })
+        .eq('id', id)
 
-  if (error) return { error: error.message }
+      if (error) return { error: error.message }
 
-  await supabase.from('bodega_history').insert({
-    product_id:   id,
-    product_name: nombre,
-    action:       'delete',
-    changes:      null,
-    user_id:      user.id,
-    user_name:    user.full_name,
-  })
-
-  revalidatePath('/bodega')
-  return {}
+      await supabase.from('bodega_history').insert({
+        product_id:   id,
+        product_name: oldProduct.nombre,
+        action:       'delete',
+        changes:      null,
+        user_id:      user.id,
+        user_name:    user.full_name,
+      })
+      return {}
+    })
+    if (!result.error) revalidatePath('/bodega')
+    return result
+  } catch (error) {
+    return { error: dataWriteError(error) }
+  }
 }
 
 export async function moveProduct(
   id: string,
   seccion: string,
   nivel: number,
-  oldProduct: BodegaProduct,
 ): Promise<{ error?: string }> {
   const supabase = await createClient()
   const user = await getCurrentUser()
   if (!user) return { error: 'No autenticado' }
+  try {
+    const result = await withDataWrite(supabase, async supabase => {
+      const { data: oldProduct, error: loadError } = await supabase
+        .from('bodega_products').select('*').eq('id', id).eq('active', true).single()
+      if (loadError || !oldProduct) return { error: 'No se encontró el producto activo' }
 
-  // Verificar que destino esté libre
-  const { count } = await supabase
-    .from('bodega_products')
-    .select('id', { count: 'exact', head: true })
-    .eq('seccion', seccion)
-    .eq('nivel', nivel)
-    .eq('active', true)
-    .neq('id', id)
-  if (count && count > 0)
-    return { error: `El nivel ${toRoman(nivel)} de ${seccion} ya está ocupado.` }
+      // Verificar que destino esté libre
+      const { count } = await supabase
+        .from('bodega_products')
+        .select('id', { count: 'exact', head: true })
+        .eq('seccion', seccion)
+        .eq('nivel', nivel)
+        .eq('active', true)
+        .neq('id', id)
+      if (count && count > 0)
+        return { error: `El nivel ${toRoman(nivel)} de ${seccion} ya está ocupado.` }
 
-  const { error } = await supabase
-    .from('bodega_products')
-    .update({ seccion, nivel, updated_at: new Date().toISOString() })
-    .eq('id', id)
+      const { error } = await supabase
+        .from('bodega_products')
+        .update({ seccion, nivel, updated_at: new Date().toISOString() })
+        .eq('id', id)
 
-  if (error) return { error: error.message }
+      if (error) return { error: error.message }
 
-  await supabase.from('bodega_history').insert({
-    product_id:   id,
-    product_name: oldProduct.nombre,
-    action:       'update',
-    changes:      {
-      seccion: { from: oldProduct.seccion, to: seccion },
-      nivel:   { from: oldProduct.nivel,   to: nivel   },
-    },
-    user_id:   user.id,
-    user_name: user.full_name,
-  })
-
-  revalidatePath('/bodega')
-  return {}
+      await supabase.from('bodega_history').insert({
+        product_id:   id,
+        product_name: oldProduct.nombre,
+        action:       'update',
+        changes:      {
+          seccion: { from: oldProduct.seccion, to: seccion },
+          nivel:   { from: oldProduct.nivel,   to: nivel   },
+        },
+        user_id:   user.id,
+        user_name: user.full_name,
+      })
+      return {}
+    })
+    if (!result.error) revalidatePath('/bodega')
+    return result
+  } catch (error) {
+    return { error: dataWriteError(error) }
+  }
 }
 
 /* ── History ────────────────────────────────────────────────── */

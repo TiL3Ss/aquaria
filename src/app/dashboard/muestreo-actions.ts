@@ -1,8 +1,9 @@
 // src/app/dashboard/muestreo-actions.ts
 'use server'
 
+import { loadTursoMuestreo, saveTursoMuestreo, deleteTursoMuestreo, useTursoMuestreo } from '@/db/muestreo'
 import { revalidatePath } from 'next/cache'
-import { createClient }   from '@/utils/supabase/server'
+import { createClient }   from '@/db/app-client'
 
 // ── Types ─────────────────────────────────────────────────────
 
@@ -60,6 +61,16 @@ export async function upsertMuestreo(payload: {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'No autenticado' }
 
+  if (useTursoMuestreo()) {
+    try {
+      const result = await saveTursoMuestreo(user.id, payload)
+      if (result.sessionId) revalidatePath('/dashboard')
+      return result
+    } catch (error) {
+      console.error('Error al guardar muestreo en Turso', error)
+      return { error: 'No se pudo guardar el muestreo' }
+    }
+  }
   const { moduleSlug, sessionDate, config, estanques, sessionId } = payload
   let resolvedSessionId = sessionId ?? null
 
@@ -155,6 +166,10 @@ export async function upsertMuestreo(payload: {
 
 export async function getMuestreoSession(sessionId: string) {
   const supabase = await createClient()
+  if (useTursoMuestreo()) {
+    const { data: { user } } = await supabase.auth.getUser()
+    return user ? loadTursoMuestreo(user.id, { id: sessionId }) : null
+  }
 
   const { data: session } = await supabase
     .from('muestreo_sessions')
@@ -199,6 +214,10 @@ export async function getMuestreoByModuleDate(
 ) {
   const supabase = await createClient()
 
+  if (useTursoMuestreo()) {
+    const { data: { user } } = await supabase.auth.getUser()
+    return user ? loadTursoMuestreo(user.id, { slug: moduleSlug, date: sessionDate }) : null
+  }
   const { data: session } = await supabase
     .from('muestreo_sessions')
     .select('*')
@@ -219,6 +238,17 @@ export async function deleteMuestreo(
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'No autenticado' }
+
+  if (useTursoMuestreo()) {
+    try {
+      const result = await deleteTursoMuestreo(user.id, sessionId)
+      if (!result.error) revalidatePath('/dashboard')
+      return result
+    } catch (error) {
+      console.error('Error al eliminar muestreo en Turso', error)
+      return { error: 'No se pudo eliminar el muestreo' }
+    }
+  }
 
   // 1. Obtener IDs de estanques de esta sesión
   const { data: estanques, error: estFetchErr } = await supabase

@@ -269,7 +269,7 @@ export default function BodegaClient({
       fecha_venc: form.fecha_venc || null, medicado: form.medicado,
       cargo_type_id: form.cargo_type_id || null, ubicacion: form.ubicacion || null,
       seccion: form.seccion, nivel: form.nivel, seccion_half: form.seccion_half,
-    }, showEdit)
+    })
     setSaving(false)
     if (res.error) return setFormErr(res.error)
     setProducts(prev => prev.map(p => p.id === showEdit.id ? {
@@ -287,7 +287,7 @@ export default function BodegaClient({
   async function handleDelete() {
     if (!showDelete) return
     setSaving(true)
-    const res = await deleteProduct(showDelete.id, showDelete.nombre)
+    const res = await deleteProduct(showDelete.id)
     setSaving(false)
     if (res.error) return
     setProducts(prev => prev.filter(p => p.id !== showDelete.id))
@@ -324,7 +324,7 @@ export default function BodegaClient({
 
   async function doMove(id: string, seccion: string, nivel: number, product: BodegaProduct) {
     setProducts(prev => prev.map(p => p.id === id ? { ...p, seccion, nivel } : p))
-    const res = await moveProduct(id, seccion, nivel, product)
+    const res = await moveProduct(id, seccion, nivel)
     if (res.error) {
       // Revertir
       setProducts(prev => prev.map(p => p.id === id ? { ...p, seccion: product.seccion, nivel: product.nivel } : p))

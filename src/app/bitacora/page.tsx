@@ -1,7 +1,7 @@
 // src/app/bitacora/page.tsx
 
 import { redirect }     from 'next/navigation'
-import { createClient } from '@/utils/supabase/server'
+import { createClient } from '@/db/app-client'
 import { getLog, getChecklistConfig } from '@/app/dashboard/actions'
 import BitacoraClient   from './BitacoraClient'
 import type { Shift }   from '@/types'
