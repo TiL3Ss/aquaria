@@ -28,11 +28,14 @@ function configureAuth() {
   const baseURL = process.env.BETTER_AUTH_URL
   if (!secret || secret.length < 32) throw new Error('Configura BETTER_AUTH_SECRET con al menos 32 caracteres')
   if (!baseURL) throw new Error('Falta BETTER_AUTH_URL')
+  const previewHost = process.env.VERCEL_ENV === 'preview' ? process.env.VERCEL_URL : undefined
+  const trustedOrigins = previewHost ? [`https://${previewHost}`] : []
 
   return betterAuth({
     appName: 'Aquaria',
     secret,
     baseURL,
+    trustedOrigins,
     database: drizzleAdapter(getDb(), { provider: 'sqlite', schema }),
     emailAndPassword: {
       enabled: true,

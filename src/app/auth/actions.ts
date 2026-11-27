@@ -28,8 +28,16 @@ export async function login(formData: FormData) {
   if (usesTursoAuth()) {
     const response = await runAuthAction('sign-in/username', { username: cleanedRut.toLowerCase(), password, callbackURL: '/auth/login?success=Correo+confirmado' })
     if (response.status === 429) redirect('/auth/login?error=Demasiados+intentos.+Intenta+más+tarde.')
-    if (response.status === 403) redirect('/auth/login?error=Revisa+tu+correo+para+confirmar+la+cuenta')
-    if (!response.ok) redirect('/auth/login?error=RUT+o+contraseña+incorrectos')
+    if (!response.ok) {
+      const failure: { code?: string } | null = await response.json().catch(() => null)
+      if (failure?.code === 'EMAIL_NOT_VERIFIED') {
+        redirect('/auth/login?error=Revisa+tu+correo+para+confirmar+la+cuenta')
+      }
+      if (failure?.code === 'INVALID_ORIGIN') {
+        redirect('/auth/login?error=Abre+Aquaria+desde+su+enlace+de+Vercel+e+intenta+de+nuevo')
+      }
+      redirect('/auth/login?error=RUT+o+contraseña+incorrectos')
+    }
     const result: { user: { id: string; email: string; name: string } } = await response.json()
     const db = getDb()
     try {
