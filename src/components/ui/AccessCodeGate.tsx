@@ -105,16 +105,16 @@ export default function AccessCodeGate({ children }: Props) {
   return (
     <>
       {/* Contenido desenfocado detrás */}
-      <div className="pointer-events-none select-none filter blur-sm brightness-75 fixed inset-0 z-0 overflow-hidden">
+      <div className="pointer-events-none select-none fixed inset-0 z-0 overflow-hidden">
         {children}
       </div>
 
       {/* Overlay */}
       <div className="fixed inset-0 z-50 flex items-center justify-center px-6"
-        style={{ background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
+        style={{ background: 'rgba(0,0,0,0.58)' }}>
 
         {/* Modal */}
-        <div className={`w-full max-w-sm bg-white rounded-[32px] shadow-2xl overflow-hidden
+        <div className={`w-full max-w-sm bg-aq-surface rounded-[32px] shadow-2xl overflow-hidden
           transition-transform duration-150
           ${shaking ? 'animate-shake' : ''}`}>
 
@@ -124,8 +124,8 @@ export default function AccessCodeGate({ children }: Props) {
               <ShieldAlert size={28} className="text-white" />
             </div>
             <div className="text-center">
-              <h2 className="text-[20px] font-bold text-gray-900 leading-tight">Acceso restringido</h2>
-              <p className="text-[13px] text-gray-400 mt-1 leading-snug">
+              <h2 className="text-[20px] font-bold text-aq-ink leading-tight">Acceso restringido</h2>
+              <p className="text-[13px] text-aq-muted mt-1 leading-snug">
                 Ingresa el código de 6 dígitos<br />para continuar
               </p>
             </div>
@@ -137,7 +137,7 @@ export default function AccessCodeGate({ children }: Props) {
               {Array.from({ length: 6 }).map((_, i) => (
                 <Fragment key={i}>
                   {i === 3 && (
-                    <span className="text-[20px] font-light text-gray-300 select-none mx-0.5">—</span>
+                    <span className="text-[20px] font-light text-aq-muted select-none mx-0.5">—</span>
                   )}
                   <input
                     ref={el => { inputRefs.current[i] = el }}
@@ -152,10 +152,10 @@ export default function AccessCodeGate({ children }: Props) {
                     className={`w-11 h-14 text-center text-[22px] font-bold rounded-2xl outline-none transition-all
                       caret-transparent select-none
                       ${error
-                        ? 'bg-red-50 border-2 border-red-300 text-red-500'
+                        ? 'bg-aq-red-soft border-2 border-red-300 text-aq-red'
                         : digits[i]
                           ? 'bg-gray-900 border-2 border-gray-900 text-white'
-                          : 'bg-[#f2f2f7] border-2 border-transparent text-gray-900 focus:border-gray-300'
+                          : 'bg-aq-canvas border-2 border-transparent text-aq-ink focus:border-aq-line'
                       }
                       disabled:opacity-60`}
                   />
@@ -166,7 +166,7 @@ export default function AccessCodeGate({ children }: Props) {
             {/* Mensaje de error */}
             <div className={`flex items-center justify-center gap-1.5 mt-3 transition-opacity duration-200
               ${error ? 'opacity-100' : 'opacity-0'}`}>
-              <span className="text-[13px] text-red-500 font-medium">Código incorrecto</span>
+              <span className="text-[13px] text-aq-red font-medium">Código incorrecto</span>
             </div>
           </div>
 

@@ -23,6 +23,8 @@ import {
 import type { ChecklistConfigItem } from '@/app/dashboard/actions'
 import { generateBitacoraPdf } from '@/lib/generateBitacoraPdf'
 import { time } from 'console'
+import ContentSkeleton from '@/components/ui/ContentSkeleton'
+import SectionShortcuts from '@/components/ui/SectionShortcuts'
 import AlimentacionFF     from '@/components/AlimentacionFF'
 import { getFeedingPlan } from '@/app/dashboard/alimentacion-actions'
 import type { FfFeedingPlanFull } from '@/types/index'
@@ -93,9 +95,9 @@ type MachineRoomState = {
 
 /* ── Constants ─────────────────────────────────────── */
 const SHIFT_BADGE: Record<Shift, string> = {
-  noche: 'bg-indigo-100 text-indigo-700',
-  dia:   'bg-amber-100  text-amber-700',
-  tarde: 'bg-orange-100 text-orange-700',
+  noche: 'bg-aq-violet-soft text-aq-violet',
+  dia:   'bg-aq-amber-soft  text-aq-amber',
+  tarde: 'bg-aq-amber-soft text-aq-amber',
 }
 
 const OSMOSIS_OPTIONS  = ['1/4', '2/4', '3/4', '4/4', 'Muy bajo', 'Bajo', 'Medio', 'Lleno']
@@ -152,6 +154,7 @@ export default function BitacoraClient({
   const [showAlimentacion, setShowAlimentacion] = useState(false)
   const [feedingPlan, setFeedingPlan] = useState<FfFeedingPlanFull | null>(null)
   const [loadingPlan, setLoadingPlan] = useState(false)
+  const [planError, setPlanError] = useState(false)
 
   /* ── Clock ─── */
   useEffect(() => {
@@ -275,14 +278,19 @@ export default function BitacoraClient({
     }
   }
 
-   async function handleOpenAlimentacion() {
+  async function handleOpenAlimentacion() {
     if (!log) return
-      setLoadingPlan(true)
-      const plan = await getFeedingPlan(log.id)
-      setFeedingPlan(plan)
-      setLoadingPlan(false)
+    setLoadingPlan(true)
+    setPlanError(false)
+    try {
+      setFeedingPlan(await getFeedingPlan(log.id))
       setShowAlimentacion(true)
+    } catch {
+      setPlanError(true)
+    } finally {
+      setLoadingPlan(false)
     }
+  }
 
   const activeItems = config.filter(i => i.active)
   const ALL_KEYS    = activeItems.map(i => i.item_key)
@@ -686,8 +694,8 @@ export default function BitacoraClient({
   const fieldCls = (editing: boolean) =>
     `w-full px-3.5 py-3 rounded-xl text-[14px] border outline-none transition-all
      ${editing
-       ? 'bg-white border-gray-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-50 text-gray-900'
-       : 'bg-gray-50 border-transparent text-gray-700 cursor-default'}`
+       ? 'bg-aq-surface border-aq-line focus:border-blue-400 focus:ring-2 focus:ring-blue-50 text-aq-ink'
+       : 'bg-aq-raised border-transparent text-aq-ink cursor-default'}`
 
   const numField = (name: string, val?: number | null, unit?: string) => (
     <div className="relative">
@@ -698,27 +706,27 @@ export default function BitacoraClient({
         className={`${fieldCls(isEditing)} ${unit ? 'pr-10' : ''}`}
       />
       {unit && (
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 font-medium pointer-events-none">{unit}</span>
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-aq-muted font-medium pointer-events-none">{unit}</span>
       )}
     </div>
   )
 
   /* ── UI ─── */
   return (
-    <div className="min-h-dvh bg-[#F2F2F7] flex flex-col">
+    <div className="min-h-dvh bg-aq-canvas flex flex-col">
 
       {/* ══ TOP NAV ══ */}
-      <header className="topbar-blur border-b border-black/[0.06] px-3 h-14 flex items-center justify-between sticky top-0 z-30 pt-safe">
+      <header className="topbar-blur border-b border-aq-line px-3 h-14 flex items-center justify-between sticky top-0 z-30 pt-safe">
         <div className="flex items-center gap-1.5 min-w-0">
           <button onClick={goBack}
-            className="flex items-center gap-1 text-blue-500 text-[14px] font-medium active:opacity-60 transition-opacity shrink-0">
+            className="flex items-center gap-1 text-aq-blue text-[14px] font-medium active:opacity-60 transition-opacity shrink-0">
             <svg width="8" height="13" viewBox="0 0 8 13" fill="none">
               <path d="M7 1L1 6.5L7 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
             <span>Turno</span>
           </button>
           <button onClick={goHome}
-            className="w-8 h-8 flex items-center justify-center rounded-xl bg-gray-100 text-gray-500 active:opacity-60 transition-opacity shrink-0"
+            className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-raised text-aq-secondary active:opacity-60 transition-opacity shrink-0"
             aria-label="Inicio">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/>
@@ -734,58 +742,32 @@ export default function BitacoraClient({
 
         <div className="flex items-center gap-1.5 min-w-0">
           {saveOk && !isEditing && (
-            <span className="text-[12px] text-green-600 font-semibold animate-fade-in shrink-0">✓</span>
+            <span className="text-[12px] text-aq-green font-semibold animate-fade-in shrink-0">✓</span>
           )}
           {!isEditing && mode !== 'create' && (
             <>
-              {isFF(module) && shift === 'noche' && (
-                  <button
-                    onClick={handleOpenAlimentacion}
-                    disabled={loadingPlan}
-                    className="w-8 h-8 flex items-center justify-center rounded-xl bg-orange-50 text-orange-600 active:opacity-60 transition-opacity disabled:opacity-40"
-                    aria-label="Plan de alimentación">
-                    {loadingPlan ? (
-                      <div className="w-4 h-4 rounded-full border-2 border-orange-200 border-t-orange-500 animate-spin" />
-                    ) : (
-                      <svg
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M3 12s4-6 10-6 8 6 8 6-2 6-8 6-10-6-10-6z" />
-                        <path d="M3 12l-2-2v4l2-2z" />
-                        <circle cx="13" cy="10" r="0.8" fill="currentColor" />
-                      </svg>
-                    )}
-                  </button>
-            )}  
               <button onClick={() => logFull && generateBitacoraPdf(logFull, module, date, shift, config)}
-                className="w-8 h-8 flex items-center justify-center rounded-xl bg-emerald-100 text-emerald-500 active:opacity-60 transition-opacity" aria-label="Descargar PDF">
+                className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-green-soft text-aq-green active:opacity-60 transition-opacity" aria-label="Descargar PDF">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
                 </svg>
               </button>
               <button onClick={() => setIsEditing(true)}
-                className="w-8 h-8 flex items-center justify-center rounded-xl bg-blue-50 text-blue-500 active:opacity-60 transition-opacity" aria-label="Editar">
+                className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-blue-soft text-aq-blue active:opacity-60 transition-opacity" aria-label="Editar">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
                 </svg>
               </button>
                   {isOwner ? (
                 <button onClick={() => setShowDelete(true)}
-                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-red-50 text-red-400 active:opacity-60 transition-opacity" aria-label="Eliminar">
+                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-red-soft text-aq-red active:opacity-60 transition-opacity" aria-label="Eliminar">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
                   </svg>
                 </button>
               ) : (
                 <div
-                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-gray-100 text-gray-300 cursor-not-allowed"
+                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-raised text-aq-muted cursor-not-allowed"
                   title="No puedes eliminar una bitácora de otro operador"
                   aria-label="Eliminar (no disponible)">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -799,14 +781,14 @@ export default function BitacoraClient({
             <>
               {mode !== 'create' && (
                 <button onClick={() => setIsEditing(false)}
-                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-gray-100 text-gray-500 active:opacity-60 transition-opacity" aria-label="Cancelar">
+                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-raised text-aq-secondary active:opacity-60 transition-opacity" aria-label="Cancelar">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                     <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                   </svg>
                 </button>
               )}
               <button onClick={handleSave} disabled={saving}
-                className="bg-blue-500 text-white text-[13px] font-semibold px-3.5 py-1.5 rounded-full shadow-sm shadow-blue-200 active:bg-blue-600 transition-colors disabled:opacity-50 shrink-0">
+                className="bg-aq-action text-white text-[13px] font-semibold px-3.5 py-1.5 rounded-full shadow-sm active:bg-aq-action-hover transition-colors disabled:opacity-50 shrink-0">
                 {saving ? '…' : 'Guardar'}
               </button>
             </>
@@ -815,22 +797,33 @@ export default function BitacoraClient({
       </header>
 
       {/* ══ CONTENT ══ */}
-      <main className="flex-1 px-4 py-4 space-y-3 max-w-lg mx-auto w-full pb-safe">
-        <div className="bg-white rounded-2xl card-shadow px-4 py-4 animate-fade-in">
+      <main className="aq-wide aq-form-shell">
+        <SectionShortcuts sections={[
+          { id: 'log-meta', label: 'Metadatos' },
+          { id: 'log-checks', label: 'Checklist' },
+          { id: 'log-params', label: 'Parámetros' },
+          { id: 'log-chem', label: 'Químicos' },
+          ...(isFRY(module) || fqIds.length > 0 ? [{ id: 'log-water', label: 'Fisicoquímicos' }] : []),
+          ...(isHAT(module) ? [{ id: 'log-pozo', label: 'Pozo' }] : []),
+          ...(isFRY(module) ? [{ id: 'log-machines', label: 'Sala de máquinas' }] : []),
+          { id: 'log-notes', label: 'Observaciones' },
+        ]} />
+        <div className="aq-form-content space-y-3">
+        <div className="bg-aq-surface rounded-2xl card-shadow px-4 py-4 animate-fade-in">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">{module.toUpperCase()}</p>
-              <h1 className="text-[17px] font-bold text-gray-900 capitalize leading-snug">{dateLabel}</h1>
-              <p className="text-[13px] text-gray-400 mt-0.5">{SHIFT_TIMES[shift]}</p>
+              <p className="text-[11px] font-bold text-aq-muted uppercase tracking-wider mb-1">{module.toUpperCase()}</p>
+              <h1 className="text-[17px] font-bold text-aq-ink capitalize leading-snug">{dateLabel}</h1>
+              <p className="text-[13px] text-aq-muted mt-0.5">{SHIFT_TIMES[shift]}</p>
             </div>
             {isEditing && (
-              <span className="flex-shrink-0 text-[11px] font-semibold bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full">Editando</span>
+              <span className="flex-shrink-0 text-[11px] font-semibold bg-aq-amber-soft text-aq-amber px-2.5 py-1 rounded-full">Editando</span>
             )}
           </div>
         </div>
 
           {!isOwner && mode !== 'create' && (
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex items-start gap-3 animate-fade-in">
+          <div className="bg-aq-amber-soft border border-amber-200 rounded-2xl px-4 py-3 flex items-start gap-3 animate-fade-in">
             <div className="flex-shrink-0 mt-0.5">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                 stroke="#d97706" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -840,10 +833,10 @@ export default function BitacoraClient({
               </svg>
             </div>
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold text-amber-800 leading-snug">
+              <p className="text-[13px] font-semibold text-aq-amber leading-snug">
                 Bitácora creada por otro operador
               </p>
-              <p className="text-[12px] text-amber-600 mt-0.5 leading-relaxed">
+              <p className="text-[12px] text-aq-amber mt-0.5 leading-relaxed">
                 Puedes editar y guardar cambios, pero no puedes eliminar esta bitácora
                 porque fue registrada por{' '}
                 <span className="font-semibold">
@@ -854,10 +847,19 @@ export default function BitacoraClient({
           </div>
         )}
 
-        <form ref={formRef} onSubmit={e => e.preventDefault()} className="space-y-3">
+        {isFF(module) && shift === 'noche' && log && !isEditing && (
+          <button type="button" className="aq-control" disabled={loadingPlan} onClick={handleOpenAlimentacion}>
+            {loadingPlan ? 'Cargando…' : 'Plan de alimentación'}
+          </button>
+        )}
+
+        {loadingPlan && <ContentSkeleton label="Cargando plan de alimentación…" cards={1} />}
+        {planError && <p className="text-aq-red" role="alert">No se pudo cargar el plan de alimentación. Intenta de nuevo.</p>}
+
+        <form ref={formRef} onSubmit={e => e.preventDefault()} className="aq-form-grid">
 
           {/* ── 1. Metadatos ─── */}
-          <Card title="Metadatos" n={1}>
+          <Card id="log-meta" title="Metadatos">
             <div className="space-y-3">
               <Field label="Operador / Responsable">
                 <input type="text" name="operator_name"
@@ -867,7 +869,7 @@ export default function BitacoraClient({
                 />
               </Field>
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5">
+                <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5">
                   Responsables adicionales
                 </label>
                 {extraResponsables.map((r, i) => (
@@ -883,13 +885,13 @@ export default function BitacoraClient({
                     {isEditing && (
                       <button type="button"
                         onClick={() => setExtraResponsables(prev => prev.filter((_, j) => j !== i))}
-                        className="px-3 text-red-400 text-[18px] active:opacity-60">×</button>
+                        className="px-3 text-aq-red text-[18px] active:opacity-60">×</button>
                     )}
                   </div>
                 ))}
                 {isEditing && (
                   <button type="button" onClick={() => setExtraResponsables(prev => [...prev, ''])}
-                    className="w-full py-2.5 rounded-xl border border-dashed border-blue-200 text-blue-500 text-[13px] font-medium hover:bg-blue-50 transition-colors">
+                    className="w-full py-2.5 rounded-xl border border-dashed border-blue-200 text-aq-blue text-[13px] font-medium hover:bg-aq-blue-soft transition-colors">
                     + Agregar responsable
                   </button>
                 )}
@@ -898,7 +900,7 @@ export default function BitacoraClient({
           </Card>
 
           {/* ── 2. Checklist ─── */}
-          <Card title="Check-list operacional" n={2}>
+          <Card id="log-checks" title="Check-list operacional">
             <div className="space-y-2">
               <div className="space-y-1.5">
                 {config.map(item => (
@@ -919,13 +921,13 @@ export default function BitacoraClient({
                       onTouchMove={e  => reorderMode && handleTouchMove(e)}
                       onTouchEnd={() => reorderMode && handleTouchEnd()}
                       className={`flex items-center gap-2 rounded-xl transition-all
-                        ${dragOverId === item.id ? 'ring-2 ring-blue-300 bg-blue-50/50' : ''}
+                        ${dragOverId === item.id ? 'ring-2 ring-blue-300 bg-aq-blue-soft' : ''}
                         ${draggedId  === item.id ? 'opacity-40 scale-[0.98]'            : ''}`}
                   >
                     {/* Handle de arrastre — solo visible en modo edición */}
                     {isEditing && !editingItem && reorderMode && (
                       <div
-                        className="flex-shrink-0 cursor-grab active:cursor-grabbing px-1 py-3 text-gray-300 hover:text-gray-400 transition-colors touch-none select-none"
+                        className="flex-shrink-0 cursor-grab active:cursor-grabbing px-1 py-3 text-aq-muted hover:text-aq-muted transition-colors touch-none select-none"
                         title="Arrastrar para reordenar">
                         <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor">
                           <circle cx="4" cy="3"  r="1.5"/>
@@ -943,18 +945,18 @@ export default function BitacoraClient({
                         <div className="flex gap-2">
                           <input type="text" value={editingItem.label}
                             onChange={e => setEditingItem({ ...editingItem, label: e.target.value })}
-                            className="flex-1 px-3 py-2 rounded-xl text-[14px] border border-blue-300 outline-none focus:ring-2 focus:ring-blue-50 bg-white" autoFocus
+                            className="flex-1 px-3 py-2 rounded-xl text-[14px] border border-blue-300 outline-none focus:ring-2 focus:ring-blue-50 bg-aq-surface" autoFocus
                           />
                           <button type="button" onClick={handleUpdateTask} disabled={taskPending}
-                            className="px-3 py-2 rounded-xl bg-blue-500 text-white text-[13px] font-semibold disabled:opacity-50">OK</button>
+                            className="px-3 py-2 rounded-xl bg-aq-action text-white text-[13px] font-semibold disabled:opacity-50">OK</button>
                           <button type="button" onClick={() => setEditingItem(null)}
-                            className="px-3 py-2 rounded-xl bg-gray-100 text-gray-600 text-[13px]">✕</button>
+                            className="px-3 py-2 rounded-xl bg-aq-raised text-aq-secondary text-[13px]">✕</button>
                         </div>
                       ) : (
                         <div className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors ${!item.active ? 'opacity-40' : ''}`}>
                           <button type="button" onClick={() => toggleCheck(item.item_key)} disabled={!item.active}
                             className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all
-                              ${checked.has(item.item_key) && item.active ? 'bg-green-500 border-green-500' : 'border-gray-300 bg-white'}`}>
+                              ${checked.has(item.item_key) && item.active ? 'bg-green-500 border-green-500' : 'border-aq-line bg-aq-surface'}`}>
                             {checked.has(item.item_key) && item.active && (
                               <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
                                 <polyline points="2,6 5,9 10,3" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -962,7 +964,7 @@ export default function BitacoraClient({
                             )}
                           </button>
                           <span className={`text-[14px] font-medium leading-tight flex-1 break-words min-w-0
-                            ${checked.has(item.item_key) && item.active ? 'text-green-800' : 'text-gray-600'}`}>
+                            ${checked.has(item.item_key) && item.active ? 'text-aq-green' : 'text-aq-secondary'}`}>
                             {item.label}
                           </span>
                         </div>
@@ -972,13 +974,13 @@ export default function BitacoraClient({
                     {isEditing && !editingItem && (
                       <div className="flex gap-1 flex-shrink-0">
                         <button type="button" onClick={() => setEditingItem({ id: item.id, label: item.label })}
-                          className="w-7 h-7 rounded-lg bg-gray-100 text-gray-400 text-[12px] flex items-center justify-center active:opacity-60" title="Editar">✎</button>
+                          className="w-7 h-7 rounded-lg bg-aq-raised text-aq-muted text-[12px] flex items-center justify-center active:opacity-60" title="Editar">✎</button>
                         <button type="button" onClick={() => handleToggleItem(item.id, !item.active)} disabled={taskPending}
                           className={`w-7 h-7 rounded-lg text-[11px] flex items-center justify-center active:opacity-60 disabled:opacity-40 font-bold
-                            ${item.active ? 'bg-amber-50 text-amber-500' : 'bg-green-50 text-green-500'}`}
+                            ${item.active ? 'bg-aq-amber-soft text-aq-amber' : 'bg-aq-green-soft text-aq-green'}`}
                           title={item.active ? 'Desactivar' : 'Activar'}>{item.active ? '○' : '●'}</button>
                         <button type="button" onClick={() => handleDeleteItem(item.id)} disabled={taskPending}
-                          className="w-7 h-7 rounded-lg bg-red-50 text-red-400 text-[13px] flex items-center justify-center active:opacity-60 disabled:opacity-40" title="Eliminar">×</button>
+                          className="w-7 h-7 rounded-lg bg-aq-red-soft text-aq-red text-[13px] flex items-center justify-center active:opacity-60 disabled:opacity-40" title="Eliminar">×</button>
                       </div>
                     )}
                   </div>
@@ -986,7 +988,7 @@ export default function BitacoraClient({
               </div>
               {isEditing && config.length > 1 && !editingItem && (
                 <div className="flex items-center justify-between px-1 py-1.5">
-                  <span className="text-[11px] text-gray-400">
+                  <span className="text-[11px] text-aq-muted">
                     {reorderMode ? 'Arrastra para cambiar el orden' : 'Modo reordenar'}
                   </span>
                   {/* Toggle switch */}
@@ -1000,14 +1002,14 @@ export default function BitacoraClient({
                     }}
                     className={`relative inline-flex h-6 w-10 flex-shrink-0 rounded-full border-2 border-transparent
                       transition-colors duration-200 focus:outline-none
-                      ${reorderMode ? 'bg-blue-500' : 'bg-gray-200'}`}
+                      ${reorderMode ? 'bg-aq-action' : 'bg-aq-line'}`}
                     role="switch"
                     aria-checked={reorderMode}
                     aria-label="Activar modo reordenar"
                   >
                     <span
                       className={`pointer-events-none inline-block h-5 w-5 transform rounded-full
-                        bg-white shadow ring-0 transition duration-200
+                        bg-aq-surface shadow ring-0 transition duration-200
                         ${reorderMode ? 'translate-x-4' : 'translate-x-0'}`}
                     />
                   </button>
@@ -1015,8 +1017,8 @@ export default function BitacoraClient({
               )}
  
               {isEditing && (
-                <div className="pt-2 space-y-2 border-t border-gray-100">
-                  <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider pt-1">
+                <div className="pt-2 space-y-2 border-t border-aq-line">
+                  <p className="text-[11px] font-bold text-aq-muted uppercase tracking-wider pt-1">
                     Nueva tarea — {module.toUpperCase()}
                   </p>
                   <div className="flex gap-2">
@@ -1024,39 +1026,40 @@ export default function BitacoraClient({
                       onChange={e => setNewTaskLabel(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleAddTask())}
                       placeholder="Descripción de la tarea…"
-                      className="flex-1 px-3.5 py-2.5 rounded-xl text-[14px] border border-gray-200 bg-gray-50 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-50 transition-all"
+                      className="flex-1 px-3.5 py-2.5 rounded-xl text-[14px] border border-aq-line bg-aq-raised outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-50 transition-all"
                     />
                     <button type="button" onClick={handleAddTask} disabled={taskPending || !newTaskLabel.trim()}
-                      className="px-4 py-2.5 rounded-xl bg-blue-500 text-white text-[13px] font-semibold disabled:opacity-40 active:bg-blue-600 transition-colors">
+                      className="px-4 py-2.5 rounded-xl bg-aq-action text-white text-[13px] font-semibold disabled:opacity-40 active:bg-aq-action-hover transition-colors">
                       {taskPending ? '…' : 'Agregar'}
                     </button>
                   </div>
-                  <p className="text-[11px] text-gray-400">Las tareas se guardan para este módulo.</p>
+                  <p className="text-[11px] text-aq-muted">Las tareas se guardan para este módulo.</p>
                 </div>
               )}
               <div className="pt-1">
                 <span className={`text-[12px] font-semibold px-3 py-1 rounded-full
-                  ${checked.size === ALL_KEYS.length && ALL_KEYS.length > 0 ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
+                  ${checked.size === ALL_KEYS.length && ALL_KEYS.length > 0 ? 'bg-aq-green-soft text-aq-green' : 'bg-aq-raised text-aq-secondary'}`}>
                   {checked.size} / {ALL_KEYS.length} completados
                 </span>
               </div>
             </div>
           </Card>
 
+          <div className="aq-log-parameters">
           {/* ── 3. Parámetros numéricos ─── */}
-          <Card title="Parámetros numéricos" n={3}>
+          <Card id="log-params" title="Parámetros numéricos">
             {isFRY(module) ? (
               /* FRY: 5 slots de toma de parámetros */
               <div>
-                <p className="text-[12px] text-gray-400 mb-3">Hasta 5 tomas por turno. Puedes dejar slots sin completar.</p>
+                <p className="text-[12px] text-aq-muted mb-3">Hasta 5 tomas por turno. Puedes dejar slots sin completar.</p>
                 {/* Tabs 1–5 — muestran la hora si ya tiene valor */}
                 <div className="flex gap-1.5 mb-4">
                   {FRY_NUMERIC_SLOTS.map(n => (
                     <button key={n} type="button" onClick={() => setActiveFrySlot(n)}
                       className={`flex-1 py-2 rounded-xl text-[13px] font-bold transition-colors flex flex-col items-center leading-tight
                         ${activeFrySlot === n
-                          ? 'bg-blue-500 text-white shadow-sm shadow-blue-200'
-                          : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
+                          ? 'bg-aq-action text-white shadow-sm'
+                          : 'bg-aq-raised text-aq-secondary hover:bg-aq-line'}`}>
                       <span>{n}</span>
                       {fryNumeric[n]?.time_taken && (
                         <span className={`text-[9px] font-mono mt-0.5 ${activeFrySlot === n ? 'opacity-80' : 'opacity-60'}`}>
@@ -1069,7 +1072,7 @@ export default function BitacoraClient({
  
                 {/* Hora de toma */}
                 <div className="mb-4">
-                  <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">
+                  <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">
                     Hora de toma — slot {activeFrySlot}
                   </label>
                   <div className="flex gap-2">
@@ -1083,8 +1086,8 @@ export default function BitacoraClient({
                       readOnly={!isEditing}
                       className={`flex-1 px-3.5 py-3 rounded-xl text-[14px] border outline-none transition-all font-mono
                         ${isEditing
-                          ? 'bg-white border-gray-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-50 text-gray-900'
-                          : 'bg-gray-50 border-transparent text-gray-700 cursor-default'}`}
+                          ? 'bg-aq-surface border-aq-line focus:border-blue-400 focus:ring-2 focus:ring-blue-50 text-aq-ink'
+                          : 'bg-aq-raised border-transparent text-aq-ink cursor-default'}`}
                     />
                     {isEditing && (
                       <button
@@ -1098,7 +1101,7 @@ export default function BitacoraClient({
                             [activeFrySlot]: { ...prev[activeFrySlot], time_taken: now },
                           }))
                         }}
-                        className="px-3.5 py-3 rounded-xl bg-blue-50 text-blue-500 text-[12px] font-semibold whitespace-nowrap active:bg-blue-100 transition-colors border border-blue-100"
+                        className="px-3.5 py-3 rounded-xl bg-aq-blue-soft text-aq-blue text-[12px] font-semibold whitespace-nowrap active:bg-aq-blue-soft transition-colors border border-blue-100"
                         title="Usar hora actual">
                         Ahora
                       </button>
@@ -1124,7 +1127,7 @@ export default function BitacoraClient({
                           className={`${fieldCls(isEditing)} ${unit ? 'pr-10' : ''}`}
                         />
                         {unit && (
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 font-medium pointer-events-none">{unit}</span>
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-aq-muted font-medium pointer-events-none">{unit}</span>
                         )}
                       </div>
                     </Field>
@@ -1173,7 +1176,7 @@ export default function BitacoraClient({
           </Card>
 
           {/* ── 4. Químicos ─── */}
-          <Card title="Químicos" n={4}>
+          <Card id="log-chem" title="Químicos">
             <div className="grid grid-cols-2 gap-x-3 gap-y-3">
               <Field label="Bicarbonato de sodio">{numField('bicarbonate_kg', params?.bicarbonate_kg, 'kg')}</Field>
               <Field label="Cloruro de calcio">   {numField('chloride_kg',    params?.chloride_kg,    'kg')}</Field>
@@ -1190,19 +1193,19 @@ export default function BitacoraClient({
                         disabled={!isEditing}
                         className={`relative inline-flex h-7 w-12 flex-shrink-0 rounded-full border-2 border-transparent
                           transition-colors duration-200 focus:outline-none
-                          ${machineRoom.sal_manual ? 'bg-blue-500' : 'bg-gray-200'}
+                          ${machineRoom.sal_manual ? 'bg-aq-action' : 'bg-aq-line'}
                           ${!isEditing ? 'opacity-60 cursor-default' : 'cursor-pointer'}`}
                         role="switch"
                         aria-checked={machineRoom.sal_manual ?? false}
                       >
                         <span
                           className={`pointer-events-none inline-block h-6 w-6 transform rounded-full
-                            bg-white shadow ring-0 transition duration-200
+                            bg-aq-surface shadow ring-0 transition duration-200
                             ${machineRoom.sal_manual ? 'translate-x-5' : 'translate-x-0'}`}
                         />
                       </button>
                       <span className={`text-[14px] font-semibold transition-colors
-                        ${machineRoom.sal_manual ? 'text-blue-600' : 'text-gray-400'}`}>
+                        ${machineRoom.sal_manual ? 'text-aq-blue' : 'text-aq-muted'}`}>
                         {machineRoom.sal_manual ? 'Sí' : 'No'}
                       </span>
                     </div>
@@ -1222,7 +1225,7 @@ export default function BitacoraClient({
                           placeholder={isEditing ? '0.0' : '—'}
                           className={`${fieldCls(isEditing)} pr-10`}
                         />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 font-medium pointer-events-none">
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-aq-muted font-medium pointer-events-none">
                           kg
                         </span>
                       </div>
@@ -1233,17 +1236,19 @@ export default function BitacoraClient({
             </div>
           </Card>
 
+          </div>
+
           {/* ── 5. Fisicoquímicos ─── */}
           {!isFRY(module) && fqIds.length > 0 && (
-            <Card title="Parámetros fisicoquímicos" n={5}>
-              <p className="text-[12px] text-gray-400 mb-3 leading-relaxed">
+            <Card id="log-water" title="Parámetros fisicoquímicos">
+              <p className="text-[12px] text-aq-muted mb-3 leading-relaxed">
                 Sat% y O₂ (Mg/L) por identificador. Temperatura compartida por horario.
               </p>
               <div className="flex gap-2 mb-4">
                 {(['A', 'B'] as const).map(tab => (
                   <button key={tab} type="button" onClick={() => setActiveSlot(tab)}
                     className={`flex-1 py-2 rounded-xl text-[13px] font-semibold transition-colors
-                      ${activeSlot === tab ? 'bg-blue-500 text-white shadow-sm shadow-blue-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
+                      ${activeSlot === tab ? 'bg-aq-action text-white shadow-sm' : 'bg-aq-raised text-aq-secondary hover:bg-aq-line'}`}>
                     {tab === 'A' ? slotA : slotB}
                   </button>
                 ))}
@@ -1257,7 +1262,7 @@ export default function BitacoraClient({
                       readOnly={!isEditing} placeholder={isEditing ? '0.00' : '—'}
                       className={`${fieldCls(isEditing)} pr-10`}
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 font-medium pointer-events-none">°C</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-aq-muted font-medium pointer-events-none">°C</span>
                   </div>
                 </Field>
                 <Field label={`pH ${currentSlot}`}>
@@ -1287,16 +1292,16 @@ export default function BitacoraClient({
                 <table className="border-collapse w-full">
                      <thead>
                     <tr>
-                      <th className="text-left text-[11px] font-bold text-gray-400 uppercase tracking-wide pb-2 pr-3 sticky left-0 bg-white z-10 w-12">ID</th>
-                      <th className="text-center text-[11px] text-gray-400 font-semibold pb-2 px-2">Sat%</th>
-                      <th className="text-center text-[11px] text-gray-400 font-semibold pb-2 px-2">Mg/L</th>
-                      <th className="text-center text-[11px] text-gray-400 font-semibold pb-2 px-2">pH</th>
+                      <th className="text-left text-[11px] font-bold text-aq-muted uppercase tracking-wide pb-2 pr-3 sticky left-0 bg-aq-surface z-10 w-12">ID</th>
+                      <th className="text-center text-[11px] text-aq-muted font-semibold pb-2 px-2">Sat%</th>
+                      <th className="text-center text-[11px] text-aq-muted font-semibold pb-2 px-2">Mg/L</th>
+                      <th className="text-center text-[11px] text-aq-muted font-semibold pb-2 px-2">pH</th>
                     </tr>
                   </thead>
                    <tbody>
                     {fqIds.map((id, rowIdx) => (
                       <tr key={id}>
-                        <td className="pr-3 py-1.5 font-bold text-[13px] text-blue-500 sticky left-0 bg-white whitespace-nowrap">{id}</td>
+                        <td className="pr-3 py-1.5 font-bold text-[13px] text-aq-blue sticky left-0 bg-aq-surface whitespace-nowrap">{id}</td>
                         {(['o2_saturation', 'dissolved_o2'] as const).map(field => (
                           <td key={field} className="px-1 py-1.5">
                             <input type="number" step="0.01"
@@ -1331,7 +1336,7 @@ export default function BitacoraClient({
                               placeholder="—"
                             />
                           ) : (
-                            <span className="block text-center text-[12px] text-gray-400 tabular-nums">
+                            <span className="block text-center text-[12px] text-aq-muted tabular-nums">
                               {fqData[fqIds[0]]?.[currentSlot]?.ph ?? '—'}
                             </span>
                           )}
@@ -1346,8 +1351,8 @@ export default function BitacoraClient({
 
           {/* ── 5. Fisicoquímicos FRY ─── */}
           {isFRY(module) && (
-            <Card title="Parámetros fisicoquímicos" n={5}>
-              <p className="text-[12px] text-gray-400 mb-3 leading-relaxed">
+            <Card id="log-water" title="Parámetros fisicoquímicos">
+              <p className="text-[12px] text-aq-muted mb-3 leading-relaxed">
                 O₂ Sat%, Mg/L, Ingreso, Base, Dosis, Comportamiento y Pérdida de alimento por tanque.
               </p>
 
@@ -1356,7 +1361,7 @@ export default function BitacoraClient({
                 {(['A', 'B'] as const).map(tab => (
                   <button key={tab} type="button" onClick={() => setActiveSlot(tab)}
                     className={`flex-1 py-2 rounded-xl text-[13px] font-semibold transition-colors
-                      ${activeSlot === tab ? 'bg-blue-500 text-white shadow-sm shadow-blue-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
+                      ${activeSlot === tab ? 'bg-aq-action text-white shadow-sm' : 'bg-aq-raised text-aq-secondary hover:bg-aq-line'}`}>
                     {tab === 'A' ? slotA : slotB}
                   </button>
                 ))}
@@ -1373,7 +1378,7 @@ export default function BitacoraClient({
                       placeholder={isEditing ? '3.5 – 10.1' : '—'}
                       className={`${fieldCls(isEditing)} pr-12`}
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 font-medium pointer-events-none">bar</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-aq-muted font-medium pointer-events-none">bar</span>
                   </div>
                 </Field>
               </div>
@@ -1382,24 +1387,24 @@ export default function BitacoraClient({
               <div className="overflow-x-auto -mx-4 px-4 scrollbar-none">
                 <table className="border-collapse" style={{ minWidth: '560px' }}>
                   <thead>
-                    <tr className="border-b border-gray-100">
-                      <th className="text-left text-[10px] font-bold text-gray-400 uppercase pb-2 pr-2 sticky left-0 bg-white z-10 w-14">TK</th>
-                      <th className="text-center text-[10px] text-gray-400 font-semibold pb-2 px-1">Sat%</th>
-                      <th className="text-center text-[10px] text-gray-400 font-semibold pb-2 px-1">Mg/L</th>
-                      <th className="text-center text-[10px] text-gray-400 font-semibold pb-2 px-1">m³/h</th>
-                      <th className="text-center text-[10px] text-gray-400 font-semibold pb-2 px-1">Base</th>
-                      <th className="text-center text-[10px] text-gray-400 font-semibold pb-2 px-1">Dosis</th>
-                      <th className="text-center text-[10px] text-gray-400 font-semibold pb-2 px-1">Comp.</th>
-                      <th className="text-center text-[10px] text-gray-400 font-semibold pb-2 px-1">Alim.</th>
-                      <th className="text-center text-[10px] text-gray-400 font-semibold pb-2 px-1">Bal.</th>
+                    <tr className="border-b border-aq-line">
+                      <th className="text-left text-[10px] font-bold text-aq-muted uppercase pb-2 pr-2 sticky left-0 bg-aq-surface z-10 w-14">TK</th>
+                      <th className="text-center text-[10px] text-aq-muted font-semibold pb-2 px-1">Sat%</th>
+                      <th className="text-center text-[10px] text-aq-muted font-semibold pb-2 px-1">Mg/L</th>
+                      <th className="text-center text-[10px] text-aq-muted font-semibold pb-2 px-1">m³/h</th>
+                      <th className="text-center text-[10px] text-aq-muted font-semibold pb-2 px-1">Base</th>
+                      <th className="text-center text-[10px] text-aq-muted font-semibold pb-2 px-1">Dosis</th>
+                      <th className="text-center text-[10px] text-aq-muted font-semibold pb-2 px-1">Comp.</th>
+                      <th className="text-center text-[10px] text-aq-muted font-semibold pb-2 px-1">Alim.</th>
+                      <th className="text-center text-[10px] text-aq-muted font-semibold pb-2 px-1">Bal.</th>
                     </tr>
                   </thead>
                   <tbody>
                     {fqIds.map(id => {
                       const cell = fryTanks[currentSlot]?.[id] ?? {}
                       return (
-                        <tr key={id} className="border-b border-gray-50">
-                          <td className="pr-2 py-1.5 font-bold text-[12px] text-blue-500 sticky left-0 bg-white whitespace-nowrap">{id}</td>
+                        <tr key={id} className="border-b border-aq-line">
+                          <td className="pr-2 py-1.5 font-bold text-[12px] text-aq-blue sticky left-0 bg-aq-surface whitespace-nowrap">{id}</td>
                           {/* O₂ Sat% */}
                           <td className="px-1 py-1">
                             <input type="number" step="0.01"
@@ -1494,7 +1499,7 @@ export default function BitacoraClient({
               </div>
 
               {/* Leyenda comportamiento */}
-              <p className="text-[10px] text-gray-400 mt-2">
+              <p className="text-[10px] text-aq-muted mt-2">
                 Comp.: A = Activo · L = Letárgico · R = Revisar &nbsp;|&nbsp; Alim.: pérdida de alimento &nbsp;|&nbsp; Bal.: balizas ON/OFF
               </p>
             </Card>
@@ -1502,12 +1507,12 @@ export default function BitacoraClient({
 
           {/* ── 6. Pozo (HAT only) ─── */}
           {isHAT(module) && (
-            <Card title="Parámetros de Pozo" n={6}>
+            <Card id="log-pozo" title="Parámetros de Pozo">
               <div className="flex gap-2 mb-4">
                 {(['A', 'B'] as const).map(tab => (
                   <button key={tab} type="button" onClick={() => setActiveSlot(tab)}
                     className={`flex-1 py-2 rounded-xl text-[13px] font-semibold transition-colors
-                      ${activeSlot === tab ? 'bg-indigo-500 text-white shadow-sm' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
+                      ${activeSlot === tab ? 'bg-indigo-500 text-white shadow-sm' : 'bg-aq-raised text-aq-secondary hover:bg-aq-line'}`}>
                     {tab === 'A' ? slotA : slotB}
                   </button>
                 ))}
@@ -1521,7 +1526,7 @@ export default function BitacoraClient({
                       readOnly={!isEditing} placeholder={isEditing ? '0.00' : '—'}
                       className={`${fieldCls(isEditing)} pr-8`}
                     />
-                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none">°C</span>
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-aq-muted pointer-events-none">°C</span>
                   </div>
                 </Field>
                 <Field label="Sat%">
@@ -1546,7 +1551,7 @@ export default function BitacoraClient({
 
           {/* ── 6. Sala de Máquinas (FRY only) ─── */}
           {isFRY(module) && (
-            <Card title="Sala de Máquinas" n={6}>
+            <Card id="log-machines" title="Sala de Máquinas">
               <div className="grid grid-cols-2 gap-x-3 gap-y-3">
 
                 <Field label="Ingreso de agua">
@@ -1568,7 +1573,7 @@ export default function BitacoraClient({
                       readOnly={!isEditing} placeholder={isEditing ? '5–7' : '—'}
                       className={`${fieldCls(isEditing)} pr-10`}
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 pointer-events-none">bar</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-aq-muted pointer-events-none">bar</span>
                   </div>
                 </Field>
 
@@ -1604,7 +1609,7 @@ export default function BitacoraClient({
                       readOnly={!isEditing} placeholder={isEditing ? '~1.5' : '—'}
                       className={`${fieldCls(isEditing)} pr-10`}
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 pointer-events-none">bar</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-aq-muted pointer-events-none">bar</span>
                   </div>
                 </Field>
 
@@ -1616,7 +1621,7 @@ export default function BitacoraClient({
                       readOnly={!isEditing} placeholder={isEditing ? '~1.0' : '—'}
                       className={`${fieldCls(isEditing)} pr-10`}
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 pointer-events-none">bar</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-aq-muted pointer-events-none">bar</span>
                   </div>
                 </Field>
 
@@ -1628,7 +1633,7 @@ export default function BitacoraClient({
                       readOnly={!isEditing} placeholder={isEditing ? '1–100' : '—'}
                       className={`${fieldCls(isEditing)} pr-14`}
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 pointer-events-none">L/min</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-aq-muted pointer-events-none">L/min</span>
                   </div>
                 </Field>
 
@@ -1640,7 +1645,7 @@ export default function BitacoraClient({
                       readOnly={!isEditing} placeholder={isEditing ? '0.1–5.0' : '—'}
                       className={`${fieldCls(isEditing)} pr-10`}
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 pointer-events-none">bar</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-aq-muted pointer-events-none">bar</span>
                   </div>
                 </Field>
 
@@ -1652,7 +1657,7 @@ export default function BitacoraClient({
                       readOnly={!isEditing} placeholder={isEditing ? '0.00–0.90' : '—'}
                       className={`${fieldCls(isEditing)} pr-10`}
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 pointer-events-none">bar</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-aq-muted pointer-events-none">bar</span>
                   </div>
                 </Field>
 
@@ -1672,18 +1677,18 @@ export default function BitacoraClient({
 
                 <Field label="Bombas sector — operativas">
                   <div className={`flex items-center gap-3 px-3.5 py-3 rounded-xl border transition-all
-                    ${isEditing ? 'bg-white border-gray-200' : 'bg-gray-50 border-transparent'}`}>
+                    ${isEditing ? 'bg-aq-surface border-aq-line' : 'bg-aq-raised border-transparent'}`}>
                     <button type="button"
                       onClick={() => isEditing && setMR('pump_sector_operational', !machineRoom.pump_sector_operational)}
                       className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all
-                        ${machineRoom.pump_sector_operational ? 'bg-green-500 border-green-500' : 'border-gray-300 bg-white'}`}>
+                        ${machineRoom.pump_sector_operational ? 'bg-green-500 border-green-500' : 'border-aq-line bg-aq-surface'}`}>
                       {machineRoom.pump_sector_operational && (
                         <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
                           <polyline points="2,6 5,9 10,3" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
                       )}
                     </button>
-                    <span className="text-[14px] text-gray-700">
+                    <span className="text-[14px] text-aq-ink">
                       {machineRoom.pump_sector_operational ? 'Sí' : 'No'}
                     </span>
                   </div>
@@ -1717,33 +1722,34 @@ export default function BitacoraClient({
           )}
 
           {/* ── 7. Observaciones ─── */}
-          <Card title="Observaciones" n={isFRY(module) || isHAT(module) ? 7 : 6}>
+          <Card id="log-notes" title="Observaciones">
             <textarea name="notes" rows={4} readOnly={!isEditing}
               defaultValue={log?.notes ?? ''}
               placeholder={isEditing ? 'Escribe observaciones del turno aquí…' : 'Sin observaciones registradas.'}
               className={`w-full px-3.5 py-3 rounded-xl text-[14px] resize-none border outline-none transition-all leading-relaxed
                 ${isEditing
-                  ? 'bg-white border-gray-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-50 text-gray-900'
-                  : 'bg-gray-50 border-transparent text-gray-600 cursor-default'}`}
+                  ? 'bg-aq-surface border-aq-line focus:border-blue-400 focus:ring-2 focus:ring-blue-50 text-aq-ink'
+                  : 'bg-aq-raised border-transparent text-aq-secondary cursor-default'}`}
             />
           </Card>
 
           {isEditing && (
             <button onClick={handleSave} disabled={saving}
-              className="w-full py-3.5 bg-blue-500 text-white text-[15px] font-semibold rounded-full shadow-sm shadow-blue-200 active:bg-blue-600 transition-colors disabled:opacity-50">
+              className="w-full py-3.5 bg-aq-action text-white text-[15px] font-semibold rounded-full shadow-sm active:bg-aq-action-hover transition-colors disabled:opacity-50">
               {saving ? 'Guardando…' : 'Guardar'}
             </button>
           )}
           <br />
         </form>
+        </div>
       </main>
 
       {/* ══ DELETE SHEET ══ */}
       {showDelete && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/40">
-          <div className="animate-slide-up bg-white rounded-t-3xl w-full max-w-lg mx-auto px-5 pt-4 pb-safe space-y-4">
-            <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto" />
-            <div className="w-14 h-14 rounded-2xl bg-red-100 flex items-center justify-center mx-auto">
+          <div className="animate-slide-up bg-aq-surface rounded-t-3xl w-full max-w-lg mx-auto px-5 pt-4 pb-safe space-y-4">
+            <div className="w-10 h-1 bg-aq-line rounded-full mx-auto" />
+            <div className="w-14 h-14 rounded-2xl bg-aq-red-soft flex items-center justify-center mx-auto">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round">
                 <polyline points="3 6 5 6 21 6"/>
                 <path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>
@@ -1751,23 +1757,23 @@ export default function BitacoraClient({
               </svg>
             </div>
             <div className="text-center space-y-1">
-              <h3 className="text-[18px] font-bold text-gray-900">Eliminar bitácora</h3>
-              <p className="text-[13px] text-gray-500 leading-relaxed">
+              <h3 className="text-[18px] font-bold text-aq-ink">Eliminar bitácora</h3>
+              <p className="text-[13px] text-aq-secondary leading-relaxed">
                 Se eliminarán todos los datos del turno. Esta acción no puede deshacerse.
               </p>
             </div>
             <div className="space-y-1.5">
-              <label className="text-[12px] font-bold text-gray-500 uppercase tracking-wider px-0.5">
-                Escribe <span className="text-red-500 font-mono">ELIMINAR</span> para confirmar
+              <label className="text-[12px] font-bold text-aq-secondary uppercase tracking-wider px-0.5">
+                Escribe <span className="text-aq-red font-mono">ELIMINAR</span> para confirmar
               </label>
               <input type="text" value={deleteInput} onChange={e => setDeleteInput(e.target.value)}
                 placeholder="ELIMINAR" autoCapitalize="characters"
-                className="w-full px-4 py-3.5 bg-gray-50 rounded-2xl text-[15px] font-mono border border-gray-200 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-50 transition-all"
+                className="w-full px-4 py-3.5 bg-aq-raised rounded-2xl text-[15px] font-mono border border-aq-line outline-none focus:border-red-400 focus:ring-2 focus:ring-red-50 transition-all"
               />
             </div>
             <div className="flex gap-3 pb-2">
               <button onClick={() => { setShowDelete(false); setDeleteInput('') }}
-                className="flex-1 py-3.5 rounded-2xl bg-gray-100 text-gray-700 font-semibold text-[15px] active:bg-gray-200 transition-colors">
+                className="flex-1 py-3.5 rounded-2xl bg-aq-raised text-aq-ink font-semibold text-[15px] active:bg-aq-line transition-colors">
                 Cancelar
               </button>
               <button onClick={handleDelete} disabled={deleteInput !== 'ELIMINAR' || deleting}
@@ -1780,7 +1786,7 @@ export default function BitacoraClient({
       )}
 
        {showAlimentacion && isFF(module) && shift === 'noche' && log && (
-       <div className="fixed inset-0 z-50 bg-[#F2F2F7] flex flex-col animate-slide-up">
+       <div className="fixed inset-0 z-50 bg-aq-canvas flex flex-col animate-slide-up">
          <AlimentacionFF
            logId={log.id}
            initialData={feedingPlan}
@@ -1795,22 +1801,21 @@ export default function BitacoraClient({
 }
 
 /* ── Sub-components ─── */
-function Card({ title, n, children }: { title: string; n: number; children: React.ReactNode }) {
+function Card({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white rounded-2xl card-shadow overflow-hidden animate-fade-in">
-      <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-2.5">
-        <span className="w-6 h-6 rounded-lg bg-blue-50 text-blue-500 text-[11px] font-bold flex items-center justify-center flex-shrink-0">{n}</span>
-        <span className="text-[14px] font-semibold text-gray-900">{title}</span>
+    <section id={id} tabIndex={-1} className="aq-anchor bg-aq-surface rounded-2xl card-shadow overflow-hidden animate-fade-in">
+      <div className="px-4 py-3 border-b border-aq-line">
+        <h2 className="text-[14px] font-semibold text-aq-ink">{title}</h2>
       </div>
       <div className="px-4 py-4">{children}</div>
-    </div>
+    </section>
   )
 }
 
 function Field({ label, children, className = '' }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <div className={`space-y-1 ${className}`}>
-      <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5">{label}</label>
+      <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5">{label}</label>
       {children}
     </div>
   )

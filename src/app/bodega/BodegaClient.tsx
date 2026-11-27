@@ -3,6 +3,8 @@
 
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import Image from 'next/image'
+import libro from '@/IMG/librob.png'
 import type {
   BodegaConfig, CargoType, BodegaProduct, BodegaHistoryEntry,
 } from './actions'
@@ -34,10 +36,10 @@ type Calibre = typeof CALIBRES[number]
 
 const CALIBRE_COLORS: Record<Calibre, { bg: string; text: string; dot: string; hex: string }> = {
   '0.3': { bg:'bg-violet-500', text:'text-white',    dot:'#8b5cf6', hex:'#8b5cf6' },
-  '0.5': { bg:'bg-blue-500',   text:'text-white',    dot:'#3b82f6', hex:'#3b82f6' },
+  '0.5': { bg:'bg-aq-action',   text:'text-white',    dot:'#3b82f6', hex:'#3b82f6' },
   '0.7': { bg:'bg-cyan-500',   text:'text-white',    dot:'#06b6d4', hex:'#06b6d4' },
   '1.0': { bg:'bg-green-500',  text:'text-white',    dot:'#22c55e', hex:'#22c55e' },
-  '1.5': { bg:'bg-yellow-400', text:'text-gray-900', dot:'#eab308', hex:'#eab308' },
+  '1.5': { bg:'bg-yellow-400', text:'text-aq-ink', dot:'#eab308', hex:'#eab308' },
   '3.0': { bg:'bg-orange-500', text:'text-white',    dot:'#f97316', hex:'#f97316' },
   '6.0': { bg:'bg-red-500',    text:'text-white',    dot:'#ef4444', hex:'#ef4444' },
 }
@@ -57,9 +59,9 @@ function getSectionLabel(col: number, row: number) { return `${COL_LABELS[col]}$
 
 const ACTION_LABELS: Record<string, string> = { create:'Creado', update:'Modificado', delete:'Eliminado' }
 const ACTION_COLORS: Record<string, string> = {
-  create:'bg-green-100 text-green-700',
-  update:'bg-blue-100 text-blue-700',
-  delete:'bg-red-100 text-red-700',
+  create:'bg-aq-green-soft text-aq-green',
+  update:'bg-aq-blue-soft text-aq-blue',
+  delete:'bg-aq-red-soft text-aq-red',
 }
 
 function emptyForm() {
@@ -414,20 +416,20 @@ export default function BodegaClient({
     setDeleteHistId(null)
   }
 
-  const fieldCls = `w-full px-3.5 py-3 rounded-xl text-[14px] border border-gray-200 bg-white outline-none
-    focus:border-blue-400 focus:ring-2 focus:ring-blue-50 text-gray-900 transition-all`
+  const fieldCls = `w-full px-3.5 py-3 rounded-xl text-[14px] border border-aq-line bg-aq-surface outline-none
+    focus:border-blue-400 focus:ring-2 focus:ring-blue-50 text-aq-ink transition-all`
 
   /* ════════════════════════════════════════════════════════════
      RENDER
   ════════════════════════════════════════════════════════════ */
   return (
-    <div className="min-h-dvh bg-[#F2F2F7] flex flex-col">
+    <div className="min-h-dvh bg-aq-canvas flex flex-col">
 
       {/* ══ TOPBAR ══ */}
-      <header className="topbar-blur border-b border-black/[0.06] px-3 h-14 flex items-center justify-between sticky top-0 z-30 pt-safe">
+      <header className="topbar-blur border-b border-aq-line px-3 h-14 flex items-center justify-between sticky top-0 z-30 pt-safe">
         {view !== 'main' ? (
           <button onClick={() => setView('main')}
-            className="flex items-center gap-1 text-blue-500 text-[14px] font-medium active:opacity-60 transition-opacity">
+            className="flex items-center gap-1 text-aq-blue text-[14px] font-medium active:opacity-60 transition-opacity">
             <svg width="8" height="13" viewBox="0 0 8 13" fill="none">
               <path d="M7 1L1 6.5L7 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
@@ -436,7 +438,7 @@ export default function BodegaClient({
         ) : (
           <button onClick={() => setDrawerOpen(true)}
             className="flex items-center gap-2 active:opacity-60 transition-opacity">
-            <div className="w-8 h-8 bg-blue-500 rounded-[10px] flex items-center justify-center shadow-sm">
+            <div className="w-8 h-8 bg-aq-action rounded-[10px] flex items-center justify-center shadow-sm">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="white">
                 <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
               </svg>
@@ -444,65 +446,51 @@ export default function BodegaClient({
           </button>
         )}
 
-        <span className="text-[15px] font-bold text-gray-900">
+        <span className="text-[15px] font-bold text-aq-ink">
           {view === 'main' ? 'Bodega' : view === 'history' ? 'Historial' : 'Configuración'}
         </span>
 
-        <div className="flex items-center gap-1.5">
-          {view === 'main' && (
-            <>
-              <button onClick={() => setView('history')}
-                className="w-8 h-8 flex items-center justify-center rounded-xl bg-gray-100 text-gray-500 active:opacity-60">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-                </svg>
-              </button>
-              <button onClick={() => { setCfgCols(String(cols)); setCfgRows(String(rows)); setView('config') }}
-                className="w-8 h-8 flex items-center justify-center rounded-xl bg-gray-100 text-gray-500 active:opacity-60">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="3"/>
-                  <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
-                </svg>
-              </button>
-            </>
-          )}
-        </div>
+        <span className="w-8" aria-hidden />
       </header>
+
+      <nav className="aq-primary aq-segments" aria-label="Secciones de Bodega">
+        <button type="button" aria-pressed={view === 'main'} onClick={() => setView('main')}>Inventario</button>
+        <button type="button" aria-pressed={view === 'history'} onClick={() => setView('history')}>Historial</button>
+        <button type="button" aria-pressed={view === 'config'} onClick={() => { setCfgCols(String(cols)); setCfgRows(String(rows)); setView('config') }}>Configuración</button>
+      </nav>
 
       {/* ══ DRAWER ══ */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex">
-          <div className="absolute inset-0 bg-black/30 backdrop-blur-[3px]" onClick={() => setDrawerOpen(false)} />
-          <div className="animate-drawer-in relative bg-white w-72 h-full flex flex-col shadow-2xl pt-safe">
-            <div className="px-5 pt-5 pb-4 border-b border-gray-100">
+          <div className="absolute inset-0 bg-black/30 " onClick={() => setDrawerOpen(false)} />
+          <div className="animate-drawer-in relative bg-aq-surface w-72 h-full flex flex-col shadow-2xl pt-safe">
+            <div className="px-5 pt-5 pb-4 border-b border-aq-line">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-500 rounded-2xl flex items-center justify-center shadow-md shadow-blue-200">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
-                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-                  </svg>
+                <div className="w-10 h-10 shrink-0 rounded-2xl bg-black/90 flex items-center justify-center">
+                  <Image src={libro} alt="" width={24} height={24} className="h-auto w-6 object-contain" />
                 </div>
                 <div>
-                  <div className="text-[16px] font-bold text-gray-900">Aquaria</div>
-                  <div className="text-[12px] text-gray-400 truncate max-w-[140px]">{profile.full_name}</div>
+                  <div className="text-[16px] font-bold text-aq-ink">Aquaria</div>
+                  <div className="text-[12px] text-aq-muted truncate max-w-[140px]">{profile.full_name}</div>
                 </div>
               </div>
             </div>
             <nav className="flex-1 overflow-y-auto px-3 py-3">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.12em] px-2 mb-2">Módulos</p>
-              <div className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl mb-0.5 bg-blue-50">
-                <span className="w-8 h-8 rounded-[10px] flex items-center justify-center text-[10px] font-bold flex-shrink-0 bg-blue-500 text-white shadow-sm shadow-blue-300">BOD</span>
-                <span className="text-[15px] font-semibold text-blue-600">Bodega</span>
-                <span className="ml-auto w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center">
+              <p className="text-[10px] font-bold text-aq-muted uppercase tracking-[0.12em] px-2 mb-2">Módulos</p>
+              <div className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl mb-0.5 bg-aq-blue-soft">
+                <span className="w-8 h-8 rounded-[10px] flex items-center justify-center text-[10px] font-bold flex-shrink-0 bg-aq-action text-white shadow-sm">BOD</span>
+                <span className="text-[15px] font-semibold text-aq-blue">Bodega</span>
+                <span className="ml-auto w-5 h-5 rounded-full bg-aq-blue-soft flex items-center justify-center">
                   <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
                 </span>
               </div>
               {dbModules.filter(m => m.slug !== 'bodega').map(mod => (
                 <button key={mod.id} onClick={() => { setDrawerOpen(false); router.push(`/dashboard?module=${mod.slug}`) }}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl mb-0.5 active:bg-gray-100 transition-all active:scale-[0.98]">
-                  <span className="w-8 h-8 rounded-[10px] flex items-center justify-center text-[10px] font-bold flex-shrink-0 bg-gray-100 text-gray-500">
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl mb-0.5 active:bg-aq-raised transition-all active:scale-[0.98]">
+                  <span className="w-8 h-8 rounded-[10px] flex items-center justify-center text-[10px] font-bold flex-shrink-0 bg-aq-raised text-aq-secondary">
                     {mod.slug.slice(0, 3).toUpperCase()}
                   </span>
-                  <span className="text-[15px] font-medium text-gray-700">{mod.name}</span>
+                  <span className="text-[15px] font-medium text-aq-ink">{mod.name}</span>
                 </button>
               ))}
             </nav>
@@ -512,83 +500,83 @@ export default function BodegaClient({
 
       {/* ══ MAIN VIEW ══ */}
       {view === 'main' && (
-        <main className="flex-1 px-4 py-4 space-y-3 max-w-lg mx-auto w-full pb-safe">
+        <main className="aq-wide aq-stock space-y-3">
 
           {/* ── Buscador ── */}
-          <div className="bg-white rounded-2xl card-shadow px-4 py-3 space-y-2">
+          <div className="bg-aq-surface rounded-2xl card-shadow px-4 py-3 space-y-2">
             <div className="relative">
-              <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-aq-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                 <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
               </svg>
               <input type="text" value={search} onChange={e => setSearch(e.target.value)}
                 placeholder="Buscar por nombre, sección, calibre…"
-                className="w-full pl-8 pr-10 py-2.5 rounded-xl text-[14px] bg-gray-50 border border-transparent focus:border-blue-300 focus:bg-white outline-none transition-all"
+                className="w-full pl-8 pr-10 py-2.5 rounded-xl text-[14px] bg-aq-raised border border-transparent focus:border-blue-300 focus:bg-aq-surface outline-none transition-all"
               />
               <button onClick={() => setShowFilters(f => !f)}
                 className={`absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center transition-colors
-                  ${showFilters ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'}`}>
+                  ${showFilters ? 'bg-aq-action text-white' : 'bg-aq-raised text-aq-secondary'}`}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                   <line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="12" y1="18" x2="12" y2="18"/>
                 </svg>
               </button>
             </div>
             {showFilters && (
-              <div className="space-y-2 pt-1 border-t border-gray-100">
+              <div className="space-y-2 pt-1 border-t border-aq-line">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Calibre</label>
+                    <label className="text-[10px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Calibre</label>
                     <select value={filterCalibre} onChange={e => setFilterCalibre(e.target.value)}
-                      className="w-full px-2.5 py-2 rounded-xl text-[13px] bg-gray-50 border border-transparent focus:border-blue-300 outline-none">
+                      className="w-full px-2.5 py-2 rounded-xl text-[13px] bg-aq-raised border border-transparent focus:border-blue-300 outline-none">
                       <option value="">Todos</option>
                       {CALIBRES.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Medicado</label>
+                    <label className="text-[10px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Medicado</label>
                     <select value={filterMedicado} onChange={e => setFilterMedicado(e.target.value as ''|'si'|'no')}
-                      className="w-full px-2.5 py-2 rounded-xl text-[13px] bg-gray-50 border border-transparent focus:border-blue-300 outline-none">
+                      className="w-full px-2.5 py-2 rounded-xl text-[13px] bg-aq-raised border border-transparent focus:border-blue-300 outline-none">
                       <option value="">Todos</option>
                       <option value="si">Sí</option>
                       <option value="no">No</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Tipo</label>
+                    <label className="text-[10px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Tipo</label>
                     <select value={filterTipo} onChange={e => setFilterTipo(e.target.value)}
-                      className="w-full px-2.5 py-2 rounded-xl text-[13px] bg-gray-50 border border-transparent focus:border-blue-300 outline-none">
+                      className="w-full px-2.5 py-2 rounded-xl text-[13px] bg-aq-raised border border-transparent focus:border-blue-300 outline-none">
                       <option value="">Todos</option>
                       {cargoTypes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Sección</label>
+                    <label className="text-[10px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Sección</label>
                     <input type="text" value={filterSeccion} onChange={e => setFilterSeccion(e.target.value)}
                       placeholder="ej. A1"
-                      className="w-full px-2.5 py-2 rounded-xl text-[13px] bg-gray-50 border border-transparent focus:border-blue-300 outline-none" />
+                      className="w-full px-2.5 py-2 rounded-xl text-[13px] bg-aq-raised border border-transparent focus:border-blue-300 outline-none" />
                   </div>
                 </div>
                 {(filterCalibre || filterMedicado || filterTipo || filterSeccion) && (
                   <button onClick={() => { setFilterCalibre(''); setFilterMedicado(''); setFilterTipo(''); setFilterSeccion('') }}
-                    className="text-[12px] text-blue-500 font-medium">Limpiar filtros</button>
+                    className="text-[12px] text-aq-blue font-medium">Limpiar filtros</button>
                 )}
               </div>
             )}
             {(search || filterCalibre || filterMedicado || filterTipo || filterSeccion) && (
-              <p className="text-[12px] text-gray-400">{filteredProducts.length} resultado{filteredProducts.length !== 1 ? 's' : ''}</p>
+              <p className="text-[12px] text-aq-muted">{filteredProducts.length} resultado{filteredProducts.length !== 1 ? 's' : ''}</p>
             )}
           </div>
 
           {/* ── Grid ── */}
-          <div className="bg-white rounded-2xl card-shadow p-3">
+          <div className="bg-aq-surface rounded-2xl card-shadow p-3">
             <div className="flex items-center justify-between mb-2 px-1">
-              <span className="text-[12px] font-bold text-gray-500 uppercase tracking-wider">Planta — {cols}×{rows}</span>
+              <span className="text-[12px] font-bold text-aq-secondary uppercase tracking-wider">Planta — {cols}×{rows}</span>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-gray-400">Arrastrar</span>
+                <span className="text-[11px] text-aq-muted">Arrastrar</span>
                 <button type="button" onClick={() => !isEmpty && setDragEnabled(d => !d)} disabled={isEmpty}
                   className={`relative inline-flex h-5 w-9 flex-shrink-0 rounded-full border-2 border-transparent transition-colors
-                    ${dragEnabled ? 'bg-blue-500' : 'bg-gray-200'} ${isEmpty ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                    ${dragEnabled ? 'bg-aq-action' : 'bg-aq-line'} ${isEmpty ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
                   role="switch" aria-checked={dragEnabled}>
-                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${dragEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-aq-surface shadow transition-transform ${dragEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
                 </button>
               </div>
             </div>
@@ -596,7 +584,7 @@ export default function BodegaClient({
             {/* Column headers */}
             <div className="flex mb-1 ml-5">
               {Array.from({ length: cols }, (_, c) => (
-                <div key={c} className="flex-1 text-center text-[10px] font-bold text-gray-400">{COL_LABELS[c]}</div>
+                <div key={c} className="flex-1 text-center text-[10px] font-bold text-aq-muted">{COL_LABELS[c]}</div>
               ))}
             </div>
 
@@ -610,7 +598,7 @@ export default function BodegaClient({
               <div style={{ touchAction: dragEnabled ? 'none' : 'auto' }}>
                 {Array.from({ length: rows }, (_, r) => (
                   <div key={r} className="flex items-stretch gap-0.5 mb-0.5">
-                    <div className="w-4 flex-shrink-0 flex items-center justify-center text-[9px] font-bold text-gray-400">{r + 1}</div>
+                    <div className="w-4 flex-shrink-0 flex items-center justify-center text-[9px] font-bold text-aq-muted">{r + 1}</div>
                     {Array.from({ length: cols }, (_, c) => {
                       const sec   = getSectionLabel(c, r)
                       const cell  = cellMap[sec] ?? []
@@ -624,14 +612,14 @@ export default function BodegaClient({
                           className={`flex-1 aspect-square rounded-md transition-all relative overflow-hidden
                             ${isOver ? 'ring-2 ring-blue-400 scale-[1.04]' : ''}
                             ${isHighlighted ? 'ring-2 ring-yellow-400' : ''}
-                            ${cell.length > 0 ? '' : 'bg-gray-50 border border-gray-100'}`}
+                            ${cell.length > 0 ? '' : 'bg-aq-raised border border-aq-line'}`}
                           onDragOver={dragEnabled ? e => { e.preventDefault(); setDragOver(sec) } : undefined}
                           onDragLeave={dragEnabled ? () => setDragOver(null) : undefined}
                           onDrop={dragEnabled ? () => onDropCell(sec) : undefined}
                         >
                           {cell.length === 0 ? (
                             <div className="w-full h-full flex items-center justify-center">
-                              <span className="text-[7px] text-gray-300 font-mono">{sec}</span>
+                              <span className="text-[7px] text-aq-muted font-mono">{sec}</span>
                             </div>
                           ) : (
                             /* Stack de niveles — se divide según niveles ocupados */
@@ -697,7 +685,7 @@ export default function BodegaClient({
           )
         } else {
           return (
-            <div key={`empty-${i}`} className="flex-1 bg-gray-100 min-h-0" style={{ minHeight: 0 }} />
+            <div key={`empty-${i}`} className="flex-1 bg-aq-raised min-h-0" style={{ minHeight: 0 }} />
           )
         }
       })
@@ -751,24 +739,24 @@ export default function BodegaClient({
                 return (
                   <div key={c} className="flex items-center gap-1">
                     <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: col.dot }} />
-                    <span className="text-[10px] text-gray-500">{c}</span>
+                    <span className="text-[10px] text-aq-secondary">{c}</span>
                   </div>
                 )
               })}
-              {isEmpty && <span className="text-[11px] text-gray-400 italic">Bodega vacía</span>}
+              {isEmpty && <span className="text-[11px] text-aq-muted italic">Bodega vacía</span>}
               {!isEmpty && (
-                <span className="text-[10px] text-gray-400 ml-auto">I–V = nivel de apilamiento</span>
+                <span className="text-[10px] text-aq-muted ml-auto">I–V = nivel de apilamiento</span>
               )}
             </div>
           </div>
 
           {/* ── Resultados filtrados ── */}
           {filteredProducts.length > 0 && (search || filterCalibre || filterMedicado || filterTipo || filterSeccion) && (
-            <div className="bg-white rounded-2xl card-shadow overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-gray-100">
-                <span className="text-[12px] font-bold text-gray-500 uppercase tracking-wider">Resultados</span>
+            <div className="bg-aq-surface rounded-2xl card-shadow overflow-hidden">
+              <div className="px-4 py-2.5 border-b border-aq-line">
+                <span className="text-[12px] font-bold text-aq-secondary uppercase tracking-wider">Resultados</span>
               </div>
-              <div className="divide-y divide-gray-50">
+              <div className="divide-y divide-aq-line">
                 {filteredProducts.map(p => {
                   const col = getCalibreColor(p.calibre)
                   return (
@@ -777,21 +765,21 @@ export default function BodegaClient({
                         {p.calibre}
                       </span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-[14px] font-semibold text-gray-900 truncate">{p.nombre}</p>
-                        <p className="text-[11px] text-gray-400">
+                        <p className="text-[14px] font-semibold text-aq-ink truncate">{p.nombre}</p>
+                        <p className="text-[11px] text-aq-muted">
                           {p.seccion}-{toRoman(p.nivel)} · {p.cargo_type?.name ?? '—'}
-                          {p.medicado && <span className="ml-1 text-amber-600 font-semibold">· Medicado</span>}
+                          {p.medicado && <span className="ml-1 text-aq-amber font-semibold">· Medicado</span>}
                           {p.fecha_venc && <span className="ml-1">· Vence {p.fecha_venc}</span>}
                         </p>
                       </div>
                       <div className="flex gap-1.5 flex-shrink-0">
-                        <button onClick={() => openEdit(p)} className="w-7 h-7 rounded-lg bg-blue-50 text-blue-500 flex items-center justify-center active:opacity-60">
+                        <button onClick={() => openEdit(p)} className="w-7 h-7 rounded-lg bg-aq-blue-soft text-aq-blue flex items-center justify-center active:opacity-60">
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                             <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
                             <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
                           </svg>
                         </button>
-                        <button onClick={() => setShowDelete(p)} className="w-7 h-7 rounded-lg bg-red-50 text-red-400 flex items-center justify-center active:opacity-60">
+                        <button onClick={() => setShowDelete(p)} className="w-7 h-7 rounded-lg bg-aq-red-soft text-aq-red flex items-center justify-center active:opacity-60">
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                             <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
                             <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
@@ -808,14 +796,14 @@ export default function BodegaClient({
           {/* ── CRUD Actions ── */}
           <div className="grid grid-cols-3 gap-2">
             <button onClick={openCreate}
-              className="flex flex-col items-center gap-1.5 bg-blue-500 text-white rounded-2xl py-3.5 active:bg-blue-600 shadow-sm shadow-blue-200">
+              className="flex flex-col items-center gap-1.5 bg-aq-action text-white rounded-2xl py-3.5 active:bg-aq-action-hover shadow-sm">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                 <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
               </svg>
               <span className="text-[12px] font-semibold">Agregar</span>
             </button>
             <button onClick={() => products.length > 0 && openEdit(products[0])} disabled={isEmpty}
-              className="flex flex-col items-center gap-1.5 bg-white text-gray-700 rounded-2xl py-3.5 active:bg-gray-50 card-shadow disabled:opacity-40">
+              className="flex flex-col items-center gap-1.5 bg-aq-surface text-aq-ink rounded-2xl py-3.5 active:bg-aq-raised card-shadow disabled:opacity-40">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                 <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
                 <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
@@ -823,7 +811,7 @@ export default function BodegaClient({
               <span className="text-[12px] font-semibold">Editar</span>
             </button>
             <button onClick={() => products.length > 0 && setShowDelete(products[0])} disabled={isEmpty}
-              className="flex flex-col items-center gap-1.5 bg-white text-red-400 rounded-2xl py-3.5 active:bg-gray-50 card-shadow disabled:opacity-40">
+              className="flex flex-col items-center gap-1.5 bg-aq-surface text-aq-red rounded-2xl py-3.5 active:bg-aq-raised card-shadow disabled:opacity-40">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                 <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
                 <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
@@ -834,11 +822,11 @@ export default function BodegaClient({
 
           {/* ── Inventario completo ── */}
           {!search && !filterCalibre && !filterMedicado && !filterTipo && !filterSeccion && products.length > 0 && (
-            <div className="bg-white rounded-2xl card-shadow overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-gray-100">
-                <span className="text-[12px] font-bold text-gray-500 uppercase tracking-wider">Inventario ({products.length})</span>
+            <div className="bg-aq-surface rounded-2xl card-shadow overflow-hidden">
+              <div className="px-4 py-2.5 border-b border-aq-line">
+                <span className="text-[12px] font-bold text-aq-secondary uppercase tracking-wider">Inventario ({products.length})</span>
               </div>
-              <div className="divide-y divide-gray-50">
+              <div className="divide-y divide-aq-line">
                 {products.map(p => {
                   const col = getCalibreColor(p.calibre)
                   return (
@@ -847,23 +835,23 @@ export default function BodegaClient({
                         <span className={`w-8 h-8 rounded-xl ${col.bg} ${col.text} flex items-center justify-center text-[11px] font-bold`}>
                           {p.calibre}
                         </span>
-                        <span className="text-[9px] font-bold text-blue-400">{p.seccion}-{toRoman(p.nivel)}</span>
+                        <span className="text-[9px] font-bold text-aq-blue">{p.seccion}-{toRoman(p.nivel)}</span>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-[14px] font-semibold text-gray-900 break-words min-w-0">{p.nombre}</p>
-                        <p className="text-[11px] text-gray-400">
+                        <p className="text-[14px] font-semibold text-aq-ink break-words min-w-0">{p.nombre}</p>
+                        <p className="text-[11px] text-aq-muted">
                           {p.cargo_type?.name ?? '—'}
-                          {p.medicado && <span className="ml-1 text-amber-600 font-semibold">· Medicado</span>}
+                          {p.medicado && <span className="ml-1 text-aq-amber font-semibold">· Medicado</span>}
                         </p>
                       </div>
                       <div className="flex gap-1.5 flex-shrink-0">
-                        <button onClick={() => openEdit(p)} className="w-7 h-7 rounded-lg bg-blue-50 text-blue-500 flex items-center justify-center active:opacity-60">
+                        <button onClick={() => openEdit(p)} className="w-7 h-7 rounded-lg bg-aq-blue-soft text-aq-blue flex items-center justify-center active:opacity-60">
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                             <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
                             <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
                           </svg>
                         </button>
-                        <button onClick={() => setShowDelete(p)} className="w-7 h-7 rounded-lg bg-red-50 text-red-400 flex items-center justify-center active:opacity-60">
+                        <button onClick={() => setShowDelete(p)} className="w-7 h-7 rounded-lg bg-aq-red-soft text-aq-red flex items-center justify-center active:opacity-60">
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                             <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
                             <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
@@ -881,19 +869,19 @@ export default function BodegaClient({
 
       {/* ══ HISTORY VIEW ══ */}
       {view === 'history' && (
-        <main className="flex-1 px-4 py-4 space-y-3 max-w-lg mx-auto w-full pb-safe">
-          <div className="bg-white rounded-2xl card-shadow px-4 py-3 space-y-2">
+        <main className="aq-wide space-y-3">
+          <div className="bg-aq-surface rounded-2xl card-shadow px-4 py-3 space-y-2">
             <div className="relative">
-              <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-aq-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                 <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
               </svg>
               <input type="text" value={histSearch} onChange={e => setHistSearch(e.target.value)}
                 placeholder="Buscar por producto o usuario…"
-                className="w-full pl-8 pr-3 py-2.5 rounded-xl text-[14px] bg-gray-50 border border-transparent focus:border-blue-300 focus:bg-white outline-none transition-all" />
+                className="w-full pl-8 pr-3 py-2.5 rounded-xl text-[14px] bg-aq-raised border border-transparent focus:border-blue-300 focus:bg-aq-surface outline-none transition-all" />
             </div>
             <div className="flex gap-2">
               <select value={histAction} onChange={e => setHistAction(e.target.value)}
-                className="flex-1 px-2.5 py-2 rounded-xl text-[13px] bg-gray-50 border border-transparent focus:border-blue-300 outline-none">
+                className="flex-1 px-2.5 py-2 rounded-xl text-[13px] bg-aq-raised border border-transparent focus:border-blue-300 outline-none">
                 <option value="">Todas las acciones</option>
                 <option value="create">Creado</option>
                 <option value="update">Modificado</option>
@@ -901,45 +889,45 @@ export default function BodegaClient({
               </select>
               <input type="text" value={histUser} onChange={e => setHistUser(e.target.value)}
                 placeholder="Usuario…"
-                className="flex-1 px-2.5 py-2 rounded-xl text-[13px] bg-gray-50 border border-transparent focus:border-blue-300 outline-none" />
+                className="flex-1 px-2.5 py-2 rounded-xl text-[13px] bg-aq-raised border border-transparent focus:border-blue-300 outline-none" />
             </div>
-            <p className="text-[11px] text-gray-400">{filteredHistory.length} entrada{filteredHistory.length !== 1 ? 's' : ''}</p>
+            <p className="text-[11px] text-aq-muted">{filteredHistory.length} entrada{filteredHistory.length !== 1 ? 's' : ''}</p>
           </div>
-          <div className="bg-white rounded-2xl card-shadow overflow-hidden">
+          <div className="bg-aq-surface rounded-2xl card-shadow overflow-hidden">
             {filteredHistory.length === 0 ? (
-              <div className="px-4 py-8 text-center text-gray-400 text-[14px]">Sin movimientos registrados</div>
+              <div className="px-4 py-8 text-center text-aq-muted text-[14px]">Sin movimientos registrados</div>
             ) : (
-              <div className="divide-y divide-gray-50">
+              <div className="divide-y divide-aq-line">
                 {filteredHistory.map(h => (
                   <div key={h.id} className="px-4 py-3 flex items-start gap-3">
                     <span className={`mt-0.5 flex-shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${ACTION_COLORS[h.action]}`}>
                       {ACTION_LABELS[h.action]}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-semibold text-gray-900 break-words">{h.product_name}</p>
-                      <p className="text-[11px] text-gray-400 mt-0.5">
+                      <p className="text-[13px] font-semibold text-aq-ink break-words">{h.product_name}</p>
+                      <p className="text-[11px] text-aq-muted mt-0.5">
                         {h.user_name} · {new Date(h.created_at).toLocaleString('es-CL', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })}
                       </p>
                       {h.changes && Object.keys(h.changes).length > 0 && (
                         <div className="mt-1 space-y-0.5">
                           {Object.entries(h.changes).map(([field, { from, to }]) => (
-                            <p key={field} className="text-[10px] text-gray-400">
+                            <p key={field} className="text-[10px] text-aq-muted">
                               <span className="font-semibold">{field}:</span>{' '}
-                              <span className="line-through text-red-400">{String(from)}</span>{' → '}
-                              <span className="text-green-600">{String(to)}</span>
+                              <span className="line-through text-aq-red">{String(from)}</span>{' → '}
+                              <span className="text-aq-green">{String(to)}</span>
                             </p>
                           ))}
                         </div>
                       )}
                     </div>
                     <div className="flex gap-1 flex-shrink-0">
-                      <button onClick={() => setEditHistEntry({ ...h })} className="w-7 h-7 rounded-lg bg-blue-50 text-blue-500 flex items-center justify-center active:opacity-60">
+                      <button onClick={() => setEditHistEntry({ ...h })} className="w-7 h-7 rounded-lg bg-aq-blue-soft text-aq-blue flex items-center justify-center active:opacity-60">
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                           <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
                           <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
                         </svg>
                       </button>
-                      <button onClick={() => setDeleteHistId(h)} className="w-7 h-7 rounded-lg bg-red-50 text-red-400 flex items-center justify-center active:opacity-60">
+                      <button onClick={() => setDeleteHistId(h)} className="w-7 h-7 rounded-lg bg-aq-red-soft text-aq-red flex items-center justify-center active:opacity-60">
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                           <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
                         </svg>
@@ -955,33 +943,33 @@ export default function BodegaClient({
 
       {/* ══ CONFIG VIEW ══ */}
       {view === 'config' && (
-        <main className="flex-1 px-4 py-4 space-y-3 max-w-lg mx-auto w-full pb-safe">
-          <div className="bg-white rounded-2xl card-shadow overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-100">
-              <span className="text-[13px] font-bold text-gray-700">Dimensiones de la bodega</span>
+        <main className="aq-wide space-y-3">
+          <div className="bg-aq-surface rounded-2xl card-shadow overflow-hidden">
+            <div className="px-4 py-3 border-b border-aq-line">
+              <span className="text-[13px] font-bold text-aq-ink">Dimensiones de la bodega</span>
             </div>
             <div className="px-4 py-4 space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Columnas</label>
+                  <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Columnas</label>
                   <input type="number" min="1" max="20" value={cfgCols} onChange={e => setCfgCols(e.target.value)} className={fieldCls} />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Filas</label>
+                  <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Filas</label>
                   <input type="number" min="1" max="20" value={cfgRows} onChange={e => setCfgRows(e.target.value)} className={fieldCls} />
                 </div>
               </div>
               <button onClick={handleSaveConfig} disabled={cfgSaving}
-                className="w-full py-3 bg-blue-500 text-white text-[14px] font-semibold rounded-xl active:bg-blue-600 disabled:opacity-50">
+                className="w-full py-3 bg-aq-action text-white text-[14px] font-semibold rounded-xl active:bg-aq-action-hover disabled:opacity-50">
                 {cfgSaving ? 'Guardando…' : 'Guardar dimensiones'}
               </button>
             </div>
           </div>
-          <div className="bg-white rounded-2xl card-shadow overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-100">
-              <span className="text-[13px] font-bold text-gray-700">Tipos de carga</span>
+          <div className="bg-aq-surface rounded-2xl card-shadow overflow-hidden">
+            <div className="px-4 py-3 border-b border-aq-line">
+              <span className="text-[13px] font-bold text-aq-ink">Tipos de carga</span>
             </div>
-            <div className="divide-y divide-gray-50">
+            <div className="divide-y divide-aq-line">
               {cargoTypes.map(ct => (
                 <div key={ct.id} className="px-4 py-3">
                   {editingCargo?.id === ct.id ? (
@@ -991,27 +979,27 @@ export default function BodegaClient({
                         <input type="number" step="0.5" min="0.5" value={editingCargo.slots_used}
                           onChange={e => setEditingCargo({ ...editingCargo, slots_used: parseFloat(e.target.value) || 1 })}
                           className={`${fieldCls} flex-1`} placeholder="Casillas" />
-                        <span className="text-[12px] text-gray-400 whitespace-nowrap">casillas</span>
+                        <span className="text-[12px] text-aq-muted whitespace-nowrap">casillas</span>
                       </div>
                       <div className="flex gap-2">
-                        <button onClick={handleUpdateCargo} className="flex-1 py-2.5 bg-blue-500 text-white text-[13px] font-semibold rounded-xl active:bg-blue-600">Guardar</button>
-                        <button onClick={() => setEditingCargo(null)} className="px-4 py-2.5 bg-gray-100 text-gray-600 text-[13px] rounded-xl">✕</button>
+                        <button onClick={handleUpdateCargo} className="flex-1 py-2.5 bg-aq-action text-white text-[13px] font-semibold rounded-xl active:bg-aq-action-hover">Guardar</button>
+                        <button onClick={() => setEditingCargo(null)} className="px-4 py-2.5 bg-aq-raised text-aq-secondary text-[13px] rounded-xl">✕</button>
                       </div>
                     </div>
                   ) : (
                     <div className="flex items-center gap-3">
                       <div className="flex-1 min-w-0">
-                        <p className="text-[14px] font-semibold text-gray-900">{ct.name}</p>
-                        <p className="text-[11px] text-gray-400">{ct.slots_used} casilla{ct.slots_used !== 1 ? 's' : ''}</p>
+                        <p className="text-[14px] font-semibold text-aq-ink">{ct.name}</p>
+                        <p className="text-[11px] text-aq-muted">{ct.slots_used} casilla{ct.slots_used !== 1 ? 's' : ''}</p>
                       </div>
                       <div className="flex gap-1.5">
-                        <button onClick={() => setEditingCargo({ ...ct })} className="w-7 h-7 rounded-lg bg-blue-50 text-blue-500 flex items-center justify-center active:opacity-60">
+                        <button onClick={() => setEditingCargo({ ...ct })} className="w-7 h-7 rounded-lg bg-aq-blue-soft text-aq-blue flex items-center justify-center active:opacity-60">
                           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                             <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
                             <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
                           </svg>
                         </button>
-                        <button onClick={() => handleDeleteCargo(ct.id)} className="w-7 h-7 rounded-lg bg-red-50 text-red-400 flex items-center justify-center active:opacity-60">
+                        <button onClick={() => handleDeleteCargo(ct.id)} className="w-7 h-7 rounded-lg bg-aq-red-soft text-aq-red flex items-center justify-center active:opacity-60">
                           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                             <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
                           </svg>
@@ -1022,15 +1010,15 @@ export default function BodegaClient({
                 </div>
               ))}
             </div>
-            <div className="px-4 py-4 border-t border-gray-100 space-y-2">
-              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Nuevo tipo</p>
+            <div className="px-4 py-4 border-t border-aq-line space-y-2">
+              <p className="text-[11px] font-bold text-aq-muted uppercase tracking-wider">Nuevo tipo</p>
               <input type="text" value={newCargoName} onChange={e => setNewCargoName(e.target.value)} placeholder="Nombre del tipo…" className={fieldCls} />
               <div className="flex gap-2 items-center">
                 <input type="number" step="0.5" min="0.5" value={newCargoSlots} onChange={e => setNewCargoSlots(e.target.value)} className={`${fieldCls} flex-1`} placeholder="Casillas" />
-                <span className="text-[12px] text-gray-400 whitespace-nowrap">casillas</span>
+                <span className="text-[12px] text-aq-muted whitespace-nowrap">casillas</span>
               </div>
               <button onClick={handleAddCargo} disabled={!newCargoName.trim()}
-                className="w-full py-3 bg-blue-500 text-white text-[14px] font-semibold rounded-xl active:bg-blue-600 disabled:opacity-40">
+                className="w-full py-3 bg-aq-action text-white text-[14px] font-semibold rounded-xl active:bg-aq-action-hover disabled:opacity-40">
                 Agregar tipo
               </button>
             </div>
@@ -1056,22 +1044,22 @@ export default function BodegaClient({
 
       {showDelete && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/40">
-          <div className="animate-slide-up bg-white rounded-t-3xl w-full max-w-lg mx-auto px-5 pt-4 pb-safe space-y-4">
-            <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto" />
-            <div className="w-14 h-14 rounded-2xl bg-red-100 flex items-center justify-center mx-auto">
+          <div className="animate-slide-up bg-aq-surface rounded-t-3xl w-full max-w-lg mx-auto px-5 pt-4 pb-safe space-y-4">
+            <div className="w-10 h-1 bg-aq-line rounded-full mx-auto" />
+            <div className="w-14 h-14 rounded-2xl bg-aq-red-soft flex items-center justify-center mx-auto">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round">
                 <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
                 <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
               </svg>
             </div>
             <div className="text-center space-y-1">
-              <h3 className="text-[18px] font-bold text-gray-900">Eliminar producto</h3>
-              <p className="text-[13px] text-gray-500">
+              <h3 className="text-[18px] font-bold text-aq-ink">Eliminar producto</h3>
+              <p className="text-[13px] text-aq-secondary">
                 ¿Eliminar <strong>{showDelete.nombre}</strong> de {showDelete.seccion}-{toRoman(showDelete.nivel)}?
               </p>
             </div>
             <div className="flex gap-3 pb-2">
-              <button onClick={() => setShowDelete(null)} className="flex-1 py-3.5 rounded-2xl bg-gray-100 text-gray-700 font-semibold text-[15px]">Cancelar</button>
+              <button onClick={() => setShowDelete(null)} className="flex-1 py-3.5 rounded-2xl bg-aq-raised text-aq-ink font-semibold text-[15px]">Cancelar</button>
               <button onClick={handleDelete} disabled={saving} className="flex-1 py-3.5 rounded-2xl bg-red-500 text-white font-semibold text-[15px] disabled:opacity-35">
                 {saving ? 'Eliminando…' : 'Eliminar'}
               </button>
@@ -1083,12 +1071,12 @@ export default function BodegaClient({
       {/* Drag level picker */}
       {dragLevelPicker && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/40">
-          <div className="animate-slide-up bg-white rounded-t-3xl w-full max-w-lg mx-auto px-5 pt-4 pb-safe space-y-4">
-            <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto" />
+          <div className="animate-slide-up bg-aq-surface rounded-t-3xl w-full max-w-lg mx-auto px-5 pt-4 pb-safe space-y-4">
+            <div className="w-10 h-1 bg-aq-line rounded-full mx-auto" />
             <div className="text-center">
-              <h3 className="text-[17px] font-bold text-gray-900">¿En qué nivel?</h3>
-              <p className="text-[13px] text-gray-400 mt-1">
-                Sección <strong className="text-blue-500">{dragLevelPicker.targetSeccion}</strong> — elige el nivel de apilamiento
+              <h3 className="text-[17px] font-bold text-aq-ink">¿En qué nivel?</h3>
+              <p className="text-[13px] text-aq-muted mt-1">
+                Sección <strong className="text-aq-blue">{dragLevelPicker.targetSeccion}</strong> — elige el nivel de apilamiento
               </p>
             </div>
             <div className="grid grid-cols-5 gap-2">
@@ -1100,8 +1088,8 @@ export default function BodegaClient({
                     disabled={!isFree}
                     className={`py-4 rounded-2xl flex flex-col items-center gap-1 transition-all
                       ${isFree
-                        ? 'bg-blue-500 text-white active:bg-blue-600 active:scale-95'
-                        : 'bg-gray-100 text-gray-300 cursor-not-allowed'}`}>
+                        ? 'bg-aq-action text-white active:bg-aq-action-hover active:scale-95'
+                        : 'bg-aq-raised text-aq-muted cursor-not-allowed'}`}>
                     <span className="text-[18px] font-black">{toRoman(n)}</span>
                     <span className="text-[9px] font-semibold opacity-70">{isFree ? 'Libre' : 'Ocupado'}</span>
                   </button>
@@ -1109,7 +1097,7 @@ export default function BodegaClient({
               })}
             </div>
             <button onClick={() => setDragLevelPicker(null)}
-              className="w-full py-3 rounded-2xl bg-gray-100 text-gray-600 text-[14px] font-semibold active:bg-gray-200">
+              className="w-full py-3 rounded-2xl bg-aq-raised text-aq-secondary text-[14px] font-semibold active:bg-aq-line">
               Cancelar
             </button>
           </div>
@@ -1118,18 +1106,18 @@ export default function BodegaClient({
 
       {editHistEntry && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/40">
-          <div className="animate-slide-up bg-white rounded-t-3xl w-full max-w-lg mx-auto px-5 pt-4 pb-safe space-y-4">
-            <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto" />
-            <h3 className="text-[17px] font-bold text-gray-900 text-center">Editar entrada</h3>
+          <div className="animate-slide-up bg-aq-surface rounded-t-3xl w-full max-w-lg mx-auto px-5 pt-4 pb-safe space-y-4">
+            <div className="w-10 h-1 bg-aq-line rounded-full mx-auto" />
+            <h3 className="text-[17px] font-bold text-aq-ink text-center">Editar entrada</h3>
             <div>
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Nombre del producto</label>
+              <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Nombre del producto</label>
               <input type="text" value={editHistEntry.product_name}
                 onChange={e => setEditHistEntry({ ...editHistEntry, product_name: e.target.value })}
                 className={fieldCls} />
             </div>
             <div className="flex gap-3 pb-2">
-              <button onClick={() => setEditHistEntry(null)} className="flex-1 py-3.5 rounded-2xl bg-gray-100 text-gray-700 font-semibold text-[15px]">Cancelar</button>
-              <button onClick={handleUpdateHistEntry} className="flex-1 py-3.5 rounded-2xl bg-blue-500 text-white font-semibold text-[15px]">Guardar</button>
+              <button onClick={() => setEditHistEntry(null)} className="flex-1 py-3.5 rounded-2xl bg-aq-raised text-aq-ink font-semibold text-[15px]">Cancelar</button>
+              <button onClick={handleUpdateHistEntry} className="flex-1 py-3.5 rounded-2xl bg-aq-action text-white font-semibold text-[15px]">Guardar</button>
             </div>
           </div>
         </div>
@@ -1137,14 +1125,14 @@ export default function BodegaClient({
 
       {deleteHistEntry && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/40">
-          <div className="animate-slide-up bg-white rounded-t-3xl w-full max-w-lg mx-auto px-5 pt-4 pb-safe space-y-4">
-            <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto" />
+          <div className="animate-slide-up bg-aq-surface rounded-t-3xl w-full max-w-lg mx-auto px-5 pt-4 pb-safe space-y-4">
+            <div className="w-10 h-1 bg-aq-line rounded-full mx-auto" />
             <div className="text-center space-y-1">
-              <h3 className="text-[18px] font-bold text-gray-900">Eliminar entrada</h3>
-              <p className="text-[13px] text-gray-500">Se eliminará permanentemente del historial.</p>
+              <h3 className="text-[18px] font-bold text-aq-ink">Eliminar entrada</h3>
+              <p className="text-[13px] text-aq-secondary">Se eliminará permanentemente del historial.</p>
             </div>
             <div className="flex gap-3 pb-2">
-              <button onClick={() => setDeleteHistId(null)} className="flex-1 py-3.5 rounded-2xl bg-gray-100 text-gray-700 font-semibold text-[15px]">Cancelar</button>
+              <button onClick={() => setDeleteHistId(null)} className="flex-1 py-3.5 rounded-2xl bg-aq-raised text-aq-ink font-semibold text-[15px]">Cancelar</button>
               <button onClick={handleDeleteHistEntry} className="flex-1 py-3.5 rounded-2xl bg-red-500 text-white font-semibold text-[15px]">Eliminar</button>
             </div>
           </div>
@@ -1239,31 +1227,31 @@ function ProductSheet({ title, form, setF, formErr, cargoTypes, saving, cols, ro
   }, [form.seccion])
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F2F2F7] flex flex-col animate-slide-up overflow-y-auto">
-      <div className="topbar-blur border-b border-black/[0.06] px-4 h-14 flex items-center justify-between sticky top-0 z-10">
-        <button onClick={onClose} className="text-blue-500 text-[14px] font-medium active:opacity-60">Cancelar</button>
-        <span className="text-[15px] font-bold text-gray-900">{title}</span>
+    <div className="fixed inset-0 z-50 bg-aq-canvas flex flex-col animate-slide-up overflow-y-auto">
+      <div className="topbar-blur border-b border-aq-line px-4 h-14 flex items-center justify-between sticky top-0 z-10">
+        <button onClick={onClose} className="text-aq-blue text-[14px] font-medium active:opacity-60">Cancelar</button>
+        <span className="text-[15px] font-bold text-aq-ink">{title}</span>
         <button onClick={onSave} disabled={saving}
-          className="bg-blue-500 text-white text-[13px] font-semibold px-3.5 py-1.5 rounded-full shadow-sm active:bg-blue-600 disabled:opacity-50">
+          className="bg-aq-action text-white text-[13px] font-semibold px-3.5 py-1.5 rounded-full shadow-sm active:bg-aq-action-hover disabled:opacity-50">
           {saving ? '…' : 'Guardar'}
         </button>
       </div>
 
-      <div className="flex-1 px-4 py-4 space-y-3 max-w-lg mx-auto w-full pb-safe">
+      <div className="aq-wide space-y-3">
         {formErr && (
-          <div className="bg-red-50 border border-red-200 rounded-2xl px-4 py-3 text-[13px] text-red-700 font-medium">{formErr}</div>
+          <div className="bg-aq-red-soft border border-red-200 rounded-2xl px-4 py-3 text-[13px] text-aq-red font-medium">{formErr}</div>
         )}
 
-        <div className="bg-white rounded-2xl card-shadow px-4 py-4 space-y-3">
+        <div className="bg-aq-surface rounded-2xl card-shadow px-4 py-4 space-y-3">
 
           <div>
-            <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Nombre *</label>
+            <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Nombre *</label>
             <input type="text" value={form.nombre} onChange={e => setF('nombre', e.target.value)}
               placeholder="Nombre del alimento" className={fieldCls} />
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Calibre *</label>
+            <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Calibre *</label>
             <div className="flex flex-wrap gap-2">
               {CALIBRES.map(c => {
                 const col    = getCalibreColor(c)
@@ -1271,7 +1259,7 @@ function ProductSheet({ title, form, setF, formErr, cargoTypes, saving, cols, ro
                 return (
                   <button key={c} type="button" onClick={() => setF('calibre', c)}
                     className={`px-3 py-1.5 rounded-xl text-[13px] font-bold transition-all
-                      ${active ? `${col.bg} ${col.text}` : 'bg-gray-100 text-gray-500'}`}>
+                      ${active ? `${col.bg} ${col.text}` : 'bg-aq-raised text-aq-secondary'}`}>
                     {c}
                   </button>
                 )
@@ -1280,7 +1268,7 @@ function ProductSheet({ title, form, setF, formErr, cargoTypes, saving, cols, ro
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Tipo de carga</label>
+            <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Tipo de carga</label>
             <select value={form.cargo_type_id} onChange={e => setF('cargo_type_id', e.target.value)} className={fieldCls}>
               <option value="">— Sin tipo —</option>
               {cargoTypes.map(c => <option key={c.id} value={c.id}>{c.name} ({c.slots_used} casilla{c.slots_used !== 1 ? 's' : ''})</option>)}
@@ -1288,19 +1276,19 @@ function ProductSheet({ title, form, setF, formErr, cargoTypes, saving, cols, ro
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Fecha de vencimiento</label>
+            <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Fecha de vencimiento</label>
             <input type="date" value={form.fecha_venc} onChange={e => setF('fecha_venc', e.target.value)} className={fieldCls} />
           </div>
 
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setF('medicado', !form.medicado)}
               className={`relative inline-flex h-7 w-12 flex-shrink-0 rounded-full border-2 border-transparent transition-colors
-                ${form.medicado ? 'bg-amber-500' : 'bg-gray-200'} cursor-pointer`}
+                ${form.medicado ? 'bg-amber-500' : 'bg-aq-line'} cursor-pointer`}
               role="switch" aria-checked={form.medicado}>
-              <span className={`inline-block h-6 w-6 transform rounded-full bg-white shadow transition-transform
+              <span className={`inline-block h-6 w-6 transform rounded-full bg-aq-surface shadow transition-transform
                 ${form.medicado ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
-            <span className={`text-[14px] font-semibold ${form.medicado ? 'text-amber-600' : 'text-gray-400'}`}>
+            <span className={`text-[14px] font-semibold ${form.medicado ? 'text-aq-amber' : 'text-aq-muted'}`}>
               {form.medicado ? 'Medicado' : 'No medicado'}
             </span>
           </div>
@@ -1308,45 +1296,45 @@ function ProductSheet({ title, form, setF, formErr, cargoTypes, saving, cols, ro
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setF('seccion_half', !form.seccion_half)}
               className={`relative inline-flex h-7 w-12 flex-shrink-0 rounded-full border-2 border-transparent transition-colors
-                ${form.seccion_half ? 'bg-blue-500' : 'bg-gray-200'} cursor-pointer`}
+                ${form.seccion_half ? 'bg-aq-action' : 'bg-aq-line'} cursor-pointer`}
               role="switch" aria-checked={form.seccion_half}>
-              <span className={`inline-block h-6 w-6 transform rounded-full bg-white shadow transition-transform
+              <span className={`inline-block h-6 w-6 transform rounded-full bg-aq-surface shadow transition-transform
                 ${form.seccion_half ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
-            <span className={`text-[14px] font-semibold ${form.seccion_half ? 'text-blue-600' : 'text-gray-400'}`}>
+            <span className={`text-[14px] font-semibold ${form.seccion_half ? 'text-aq-blue' : 'text-aq-muted'}`}>
               Media casilla (½)
             </span>
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Ubicación adicional</label>
+            <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Ubicación adicional</label>
             <input type="text" value={form.ubicacion} onChange={e => setF('ubicacion', e.target.value)}
               placeholder="ej. Pasillo norte, Fila 2…" className={fieldCls} />
           </div>
 
           {/* Sección picker */}
           <div>
-            <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-1">Sección *</label>
+            <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-1">Sección *</label>
             {!pickingSection ? (
               <button type="button" onClick={() => setPickingSection(true)}
                 className={`w-full px-3.5 py-3 rounded-xl text-[14px] border text-left transition-all
-                  ${form.seccion ? 'bg-blue-50 border-blue-200 text-blue-700 font-semibold' : 'bg-white border-gray-200 text-gray-400'}`}>
+                  ${form.seccion ? 'bg-aq-blue-soft border-blue-200 text-aq-blue font-semibold' : 'bg-aq-surface border-aq-line text-aq-muted'}`}>
                 {form.seccion
                   ? `${form.seccion} — Nivel ${toRoman(form.nivel)}`
                   : 'Toca para seleccionar en la cuadrícula…'}
               </button>
             ) : (
               <div className="space-y-2">
-                <p className="text-[12px] text-blue-600 font-medium">Toca la sección deseada:</p>
+                <p className="text-[12px] text-aq-blue font-medium">Toca la sección deseada:</p>
                 <div className="flex mb-1">
                   <div className="w-5" />
                   {Array.from({ length: cols }, (_, c) => (
-                    <div key={c} className="flex-1 text-center text-[9px] font-bold text-gray-400">{COL_LABELS[c]}</div>
+                    <div key={c} className="flex-1 text-center text-[9px] font-bold text-aq-muted">{COL_LABELS[c]}</div>
                   ))}
                 </div>
                 {Array.from({ length: rows }, (_, r) => (
                   <div key={r} className="flex gap-0.5 mb-0.5">
-                    <div className="w-5 text-center text-[9px] font-bold text-gray-400 flex items-center">{r + 1}</div>
+                    <div className="w-5 text-center text-[9px] font-bold text-aq-muted flex items-center">{r + 1}</div>
                     {Array.from({ length: cols }, (_, c) => {
                       const sec  = getSectionLabel(c, r)
                       const sel  = form.seccion === sec
@@ -1357,20 +1345,20 @@ function ProductSheet({ title, form, setF, formErr, cargoTypes, saving, cols, ro
                           onClick={() => { if (!full) { setF('seccion', sec); setPickingSection(false) } }}
                           disabled={full}
                           className={`flex-1 aspect-square rounded text-[8px] font-bold transition-all relative
-                            ${sel ? 'bg-blue-500 text-white' : full ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-gray-100 text-gray-500 active:bg-blue-100'}`}>
+                            ${sel ? 'bg-aq-action text-white' : full ? 'bg-aq-line text-aq-muted cursor-not-allowed' : 'bg-aq-raised text-aq-secondary active:bg-aq-blue-soft'}`}>
                           {sec}
                           {cnt > 0 && !full && (
-                            <span className="absolute bottom-0 right-0 text-[6px] font-black text-blue-400 leading-none pr-px">{cnt}</span>
+                            <span className="absolute bottom-0 right-0 text-[6px] font-black text-aq-blue leading-none pr-px">{cnt}</span>
                           )}
                           {full && (
-                            <span className="absolute bottom-0 right-0 text-[6px] font-black text-gray-400 leading-none pr-px">✕</span>
+                            <span className="absolute bottom-0 right-0 text-[6px] font-black text-aq-muted leading-none pr-px">✕</span>
                           )}
                         </button>
                       )
                     })}
                   </div>
                 ))}
-                <button type="button" onClick={() => setPickingSection(false)} className="text-[12px] text-gray-400 mt-1">
+                <button type="button" onClick={() => setPickingSection(false)} className="text-[12px] text-aq-muted mt-1">
                   Cancelar selección
                 </button>
               </div>
@@ -1380,7 +1368,7 @@ function ProductSheet({ title, form, setF, formErr, cargoTypes, saving, cols, ro
           {/* Selector de nivel — solo cuando hay sección elegida */}
           {form.seccion && (
             <div>
-              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-0.5 block mb-2">
+              <label className="text-[11px] font-bold text-aq-muted uppercase tracking-wider px-0.5 block mb-2">
                 Nivel de apilamiento *
               </label>
               <div className="grid grid-cols-5 gap-1.5">
@@ -1392,17 +1380,17 @@ function ProductSheet({ title, form, setF, formErr, cargoTypes, saving, cols, ro
                       onClick={() => isFree && setF('nivel', n)}
                       disabled={!isFree}
                       className={`py-3 rounded-xl flex flex-col items-center gap-0.5 transition-all text-center
-                        ${isSel && isFree ? 'bg-blue-500 text-white shadow-sm shadow-blue-200'
-                          : isFree ? 'bg-gray-100 text-gray-600 active:bg-blue-50'
-                          : 'bg-gray-100 text-gray-300 cursor-not-allowed'}`}>
+                        ${isSel && isFree ? 'bg-aq-action text-white shadow-sm'
+                          : isFree ? 'bg-aq-raised text-aq-secondary active:bg-aq-blue-soft'
+                          : 'bg-aq-raised text-aq-muted cursor-not-allowed'}`}>
                       <span className="text-[15px] font-black leading-none">{toRoman(n)}</span>
                       <span className="text-[8px] font-semibold opacity-70">{isFree ? 'Libre' : 'Ocupado'}</span>
                     </button>
                   )
                 })}
               </div>
-              <p className="text-[11px] text-gray-400 mt-1.5">
-                Sección <span className="font-semibold text-blue-500">{form.seccion}</span> — {ocupados.length} de 5 niveles ocupados
+              <p className="text-[11px] text-aq-muted mt-1.5">
+                Sección <span className="font-semibold text-aq-blue">{form.seccion}</span> — {ocupados.length} de 5 niveles ocupados
               </p>
             </div>
           )}

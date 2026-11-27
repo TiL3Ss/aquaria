@@ -1,5 +1,6 @@
 'use client'
 
+import SectionShortcuts from '@/components/ui/SectionShortcuts'
 import { useState, useCallback } from 'react'
 import type {
   FfFeedingPlanFull, SobranteVariant, DietaVariant, FfTkId, PlanRowCell,
@@ -124,18 +125,18 @@ function CellInput({
       placeholder={editing ? placeholder : '—'}
       className={`w-full text-center text-[12px] tabular-nums rounded-lg px-1 py-1.5 border outline-none transition-all
         ${editing
-          ? 'bg-white border-gray-200 focus:border-blue-400 focus:ring-1 focus:ring-blue-100 text-gray-900'
-          : 'bg-transparent border-transparent text-gray-600 cursor-default'}`}
+          ? 'bg-aq-surface border-aq-line focus:border-blue-400 focus:ring-1 focus:ring-blue-100 text-aq-ink'
+          : 'bg-transparent border-transparent text-aq-secondary cursor-default'}`}
     />
   )
 }
 
 function CalcCell({ value, positive = false }: { value: number | null; positive?: boolean }) {
-  if (value === null) return <span className="block text-center text-[12px] text-gray-300">—</span>
+  if (value === null) return <span className="block text-center text-[12px] text-aq-muted">—</span>
   const neg = value < 0
   return (
     <span className={`block text-center text-[12px] font-semibold tabular-nums
-      ${neg ? 'text-red-500' : positive ? 'text-emerald-600' : 'text-blue-600'}`}>
+      ${neg ? 'text-aq-red' : positive ? 'text-aq-green' : 'text-aq-blue'}`}>
       {disp(value)}
     </span>
   )
@@ -148,12 +149,12 @@ function Toggle({ checked, onToggle }: { checked: boolean; onToggle: () => void 
       onClick={onToggle}
       className={`relative inline-flex h-7 w-12 flex-shrink-0 rounded-full border-2 border-transparent
         transition-colors duration-200 focus:outline-none
-        ${checked ? 'bg-blue-500' : 'bg-gray-200'}`}
+        ${checked ? 'bg-aq-action' : 'bg-aq-line'}`}
       role="switch"
       aria-checked={checked}
     >
       <span className={`pointer-events-none inline-block h-6 w-6 transform rounded-full
-        bg-white shadow ring-0 transition duration-200
+        bg-aq-surface shadow ring-0 transition duration-200
         ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
     </button>
   )
@@ -161,9 +162,9 @@ function Toggle({ checked, onToggle }: { checked: boolean; onToggle: () => void 
 
 function ConfigRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2 border-b border-gray-50 last:border-0">
-      <span className="text-[13px] text-gray-600 font-medium">{label}</span>
-      <div className="flex items-center gap-2 flex-shrink-0">{children}</div>
+    <div className="aq-feeding-config-row">
+      <span className="text-[13px] text-aq-secondary font-medium">{label}</span>
+      <div className="aq-feeding-options">{children}</div>
     </div>
   )
 }
@@ -172,9 +173,9 @@ function SubTh({ label, border = false, muted = false, accent = false }: {
   label: string; border?: boolean; muted?: boolean; accent?: boolean
 }) {
   return (
-    <th className={`px-1 py-1.5 text-center min-w-[64px] ${border ? 'border-l border-gray-100' : ''}`}>
+    <th className={`px-1 py-1.5 text-center min-w-[64px] ${border ? 'border-l border-aq-line' : ''}`}>
       <span className={`text-[9px] font-bold uppercase tracking-wide whitespace-pre-line leading-tight
-        ${muted ? 'text-gray-300' : accent ? 'text-indigo-400' : 'text-gray-400'}`}>
+        ${muted ? 'text-aq-muted' : accent ? 'text-aq-violet' : 'text-aq-muted'}`}>
         {label}
       </span>
     </th>
@@ -231,6 +232,7 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
   })
 
   // ── UI state ──────────────────────────────────────────
+  const [mobileTank, setMobileTank] = useState<FfTkId>(FF_TK_IDS[0])
   const [editing, setEditing] = useState(!existing)
   const [saving,  setSaving]  = useState(false)
   const [saveOk,  setSaveOk]  = useState(false)
@@ -309,6 +311,34 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
     if (n !== null) setCal1Pct(String(r3(100 - n)))
   }
 
+  const mobileCell = rows[mobileTank] ?? {}
+  const mobileReal = computeReal(mobileCell, sobVar, dietVar, cal1Pct, cal2Pct)
+
+  function mobileInput(label: string, field: keyof PlanRowCell) {
+    return (
+      <label className="aq-feeding-field">
+        <span>{label}</span>
+        <CellInput value={mobileCell[field]} onChange={value => setCell(mobileTank, field, value)} editing={editing} />
+      </label>
+    )
+  }
+
+  function mobileResult(label: string, value: number | null) {
+    return (
+      <div className="aq-feeding-field">
+        <span>{label}</span>
+        <CalcCell value={value} />
+      </div>
+    )
+  }
+
+  function sumTanks(getValue: (cell: PlanRowCell) => number | null) {
+    const values = FF_TK_IDS.map(tank => getValue(rows[tank] ?? {})).filter(value => value !== null)
+    return values.length ? r3(values.reduce((total, value) => total + value, 0)) : null
+  }
+
+  const mobileTankIndex = FF_TK_IDS.indexOf(mobileTank)
+
   // ══════════════════════════════════════════════════════
   // RENDER
   // ══════════════════════════════════════════════════════
@@ -316,27 +346,27 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
     <div className="flex flex-col h-full">
 
       {/* ── Top bar ── */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 sticky top-0 bg-white z-10">
+      <div className="aq-feeding-header border-b border-aq-line sticky top-0 bg-aq-surface z-10">
         <button onClick={onClose}
-          className="flex items-center gap-1 text-blue-500 text-[14px] font-medium active:opacity-60">
+          className="aq-feeding-back flex items-center gap-1 text-aq-blue text-[14px] font-medium active:opacity-60">
           <svg width="8" height="13" viewBox="0 0 8 13" fill="none">
             <path d="M7 1L1 6.5L7 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
           Volver
         </button>
 
-        <div className="flex items-center gap-2">
-          <span className="text-[13px] font-semibold text-gray-800">Plan de Alimentación</span>
-          <span className="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">FF · Noche</span>
+        <div className="aq-feeding-title">
+          <h2 className="font-semibold text-aq-ink">Plan de Alimentación</h2>
+          <span className="text-[10px] font-bold bg-aq-green-soft text-aq-green px-2 py-0.5 rounded-full">FF · Noche</span>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          {saveOk && <span className="text-[12px] text-green-600 font-semibold">✓</span>}
+        <div className="aq-feeding-actions flex items-center gap-1.5">
+          {saveOk && <span className="text-[12px] text-aq-green font-semibold">✓</span>}
 
           {!editing && existing && (
             <button
               onClick={handlePdf}
-              className="w-8 h-8 flex items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 active:opacity-60 transition-opacity"
+              className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-green-soft text-aq-green active:opacity-60 transition-opacity"
               aria-label="Descargar PDF">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
@@ -347,8 +377,8 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
           )}
 
           {!editing ? (
-            <button onClick={() => setEditing(true)}
-              className="w-8 h-8 flex items-center justify-center rounded-xl bg-blue-50 text-blue-500 active:opacity-60">
+            <button type="button" aria-label="Editar plan" onClick={() => setEditing(true)}
+              className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-blue-soft text-aq-blue active:opacity-60">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
                 <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
@@ -357,15 +387,15 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
           ) : (
             <>
               {existing && (
-                <button onClick={() => setEditing(false)}
-                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-gray-100 text-gray-500 active:opacity-60">
+                <button type="button" aria-label="Cancelar edición" onClick={() => setEditing(false)}
+                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-raised text-aq-secondary active:opacity-60">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                     <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                   </svg>
                 </button>
               )}
               <button onClick={handleSave} disabled={saving}
-                className="bg-blue-500 text-white text-[13px] font-semibold px-3.5 py-1.5 rounded-full shadow-sm shadow-blue-200 active:bg-blue-600 disabled:opacity-50">
+                className="bg-aq-action text-white text-[13px] font-semibold px-3.5 py-1.5 rounded-full shadow-sm active:bg-aq-action-hover disabled:opacity-50">
                 {saving ? '…' : 'Guardar'}
               </button>
             </>
@@ -375,29 +405,35 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
 
       {/* ── Error ── */}
       {error && (
-        <div className="mx-4 mt-3 px-3 py-2 bg-red-50 border border-red-200 rounded-xl text-[12px] text-red-600">
+        <div className="mx-4 mt-3 px-3 py-2 bg-aq-red-soft border border-red-200 rounded-xl text-[12px] text-aq-red">
           {error}
         </div>
       )}
 
       {/* ── Scroll content ── */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+      <div className="flex-1 overflow-y-auto">
+        <div className="aq-wide aq-form-shell aq-sampling">
+          <SectionShortcuts sections={[
+            { id: 'feeding-config', label: 'Configuración' },
+            { id: 'feeding-table', label: 'Datos por tanque' },
+          ]} />
+          <div className="aq-form-content space-y-4">
 
         {/* ── 1. Configuración ── */}
-        <div className="bg-white rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
-          <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-blue-50 text-blue-500 text-[11px] font-bold flex items-center justify-center">1</span>
-            <span className="text-[14px] font-semibold text-gray-900">Configuración</span>
-            {!editing && <span className="ml-auto text-[11px] text-gray-400">Solo lectura</span>}
+        <div id="feeding-config" tabIndex={-1} className="aq-anchor bg-aq-surface rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
+          <div className="px-4 py-3 border-b border-aq-line flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-aq-blue-soft text-aq-blue text-[11px] font-bold flex items-center justify-center">1</span>
+            <span className="text-[14px] font-semibold text-aq-ink">Configuración</span>
+            {!editing && <span className="ml-auto text-[11px] text-aq-muted">Solo lectura</span>}
           </div>
           <div className="px-4 py-3 space-y-0">
             <ConfigRow label="Sobrante">
-              <span className={`text-[11px] font-semibold transition-colors ${sobVar === 'balde' ? 'text-blue-500' : 'text-gray-400'}`}>Balde</span>
+              <span className={`text-[11px] font-semibold transition-colors ${sobVar === 'balde' ? 'text-aq-blue' : 'text-aq-muted'}`}>Balde</span>
               <Toggle
                 checked={sobVar === 'balde_tolva'}
                 onToggle={() => editing && setSobVar(s => s === 'balde' ? 'balde_tolva' : 'balde')}
               />
-              <span className={`text-[11px] font-semibold transition-colors ${sobVar === 'balde_tolva' ? 'text-blue-500' : 'text-gray-400'}`}>Balde y Tolva</span>
+              <span className={`text-[11px] font-semibold transition-colors ${sobVar === 'balde_tolva' ? 'text-aq-blue' : 'text-aq-muted'}`}>Balde y Tolva</span>
             </ConfigRow>
             <ConfigRow label="Dieta">
               {(['1_calibre', '2_calibres', '2_calibres_tolva', '2_calibres_ambos'] as DietaVariant[]).map((v) => {
@@ -414,8 +450,8 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
                     onClick={() => editing && setDietVar(v)}
                     className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors
                       ${dietVar === v
-                        ? 'bg-blue-500 text-white'
-                        : 'bg-gray-100 text-gray-500 active:bg-gray-200'}`}
+                        ? 'bg-aq-action text-white'
+                        : 'bg-aq-raised text-aq-secondary active:bg-aq-line'}`}
                   >
                     {labels[v]}
                   </button>
@@ -428,65 +464,65 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
           <div className="px-4 pb-4">
             {dietVar === '1_calibre' ? (
               <div>
-                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Calibre</p>
+                <p className="text-[11px] font-bold text-aq-muted uppercase tracking-wider mb-1.5">Calibre</p>
                 <input
                   type="text" value={cal1} onChange={e => editing && setCal1(e.target.value)}
                   readOnly={!editing} placeholder="ej. 0.5"
                   className={`w-full px-3 py-2.5 rounded-xl text-[14px] border outline-none transition-all
-                    ${editing ? 'bg-white border-gray-200 focus:border-blue-400 focus:ring-1 focus:ring-blue-100' : 'bg-gray-50 border-transparent text-gray-700 cursor-default'}`}
+                    ${editing ? 'bg-aq-surface border-aq-line focus:border-blue-400 focus:ring-1 focus:ring-blue-100' : 'bg-aq-raised border-transparent text-aq-ink cursor-default'}`}
                 />
               </div>
             ) : (
               <div className="space-y-3">
-                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Calibres y porcentajes</p>
+                <p className="text-[11px] font-bold text-aq-muted uppercase tracking-wider">Calibres y porcentajes</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <p className="text-[10px] text-gray-400 mb-1">Calibre 1</p>
+                    <p className="text-[10px] text-aq-muted mb-1">Calibre 1</p>
                     <input type="text" value={cal1} onChange={e => editing && setCal1(e.target.value)}
                       readOnly={!editing} placeholder="ej. 0.5"
                       className={`w-full px-3 py-2 rounded-xl text-[13px] border outline-none transition-all
-                        ${editing ? 'bg-white border-gray-200 focus:border-blue-400' : 'bg-gray-50 border-transparent cursor-default'}`}
+                        ${editing ? 'bg-aq-surface border-aq-line focus:border-blue-400' : 'bg-aq-raised border-transparent cursor-default'}`}
                     />
                   </div>
                   <div>
-                    <p className="text-[10px] text-gray-400 mb-1">Calibre 2</p>
+                    <p className="text-[10px] text-aq-muted mb-1">Calibre 2</p>
                     <input type="text" value={cal2} onChange={e => editing && setCal2(e.target.value)}
                       readOnly={!editing} placeholder="ej. 0.7"
                       className={`w-full px-3 py-2 rounded-xl text-[13px] border outline-none transition-all
-                        ${editing ? 'bg-white border-gray-200 focus:border-blue-400' : 'bg-gray-50 border-transparent cursor-default'}`}
+                        ${editing ? 'bg-aq-surface border-aq-line focus:border-blue-400' : 'bg-aq-raised border-transparent cursor-default'}`}
                     />
                   </div>
                   <div>
-                    <p className="text-[10px] text-gray-400 mb-1">% Calibre 1</p>
+                    <p className="text-[10px] text-aq-muted mb-1">% Calibre 1</p>
                     <div className="relative">
                       <input type="number" min="0" max="100" step="0.1"
                         value={cal1Pct} onChange={e => editing && handleCal1Pct(e.target.value)}
                         readOnly={!editing} placeholder="ej. 75"
                         className={`w-full px-3 py-2 pr-7 rounded-xl text-[13px] border outline-none transition-all
-                          ${editing ? 'bg-white border-gray-200 focus:border-blue-400' : 'bg-gray-50 border-transparent cursor-default'}`}
+                          ${editing ? 'bg-aq-surface border-aq-line focus:border-blue-400' : 'bg-aq-raised border-transparent cursor-default'}`}
                       />
-                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400">%</span>
+                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-aq-muted">%</span>
                     </div>
                   </div>
                   <div>
-                    <p className="text-[10px] text-gray-400 mb-1">% Calibre 2</p>
+                    <p className="text-[10px] text-aq-muted mb-1">% Calibre 2</p>
                     <div className="relative">
                       <input type="number" min="0" max="100" step="0.1"
                         value={cal2Pct} onChange={e => editing && handleCal2Pct(e.target.value)}
                         readOnly={!editing} placeholder="ej. 25"
                         className={`w-full px-3 py-2 pr-7 rounded-xl text-[13px] border outline-none transition-all
-                          ${editing ? 'bg-white border-gray-200 focus:border-blue-400' : 'bg-gray-50 border-transparent cursor-default'}`}
+                          ${editing ? 'bg-aq-surface border-aq-line focus:border-blue-400' : 'bg-aq-raised border-transparent cursor-default'}`}
                       />
-                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400">%</span>
+                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-aq-muted">%</span>
                     </div>
                   </div>
                 </div>
                 {(cal1Pct || cal2Pct) && (
-                  <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 rounded-xl">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-aq-blue-soft rounded-xl">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round">
                       <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
                     </svg>
-                    <span className="text-[11px] text-blue-600 font-medium">
+                    <span className="text-[11px] text-aq-blue font-medium">
                       Tolva ← <span className="font-bold">
                         {majorIdx === 1 ? (cal1 || 'Cal.1') : (cal2 || 'Cal.2')}
                       </span> ({majorIdx === 1 ? cal1Pct : cal2Pct}%)
@@ -499,34 +535,84 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
         </div>
 
         {/* ── 2. Tabla ── */}
-        <div className="bg-white rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
-          <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-blue-50 text-blue-500 text-[11px] font-bold flex items-center justify-center">2</span>
-            <span className="text-[14px] font-semibold text-gray-900">Datos por tanque</span>
-            <span className="ml-auto text-[10px] text-gray-400 font-mono">kg</span>
+        <div id="feeding-table" tabIndex={-1} className="aq-anchor bg-aq-surface rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
+          <div className="px-4 py-3 border-b border-aq-line flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-aq-blue-soft text-aq-blue text-[11px] font-bold flex items-center justify-center">2</span>
+            <span className="text-[14px] font-semibold text-aq-ink">Datos por tanque</span>
+            <span className="ml-auto text-[10px] text-aq-muted font-mono">kg</span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="border-collapse" style={{ minWidth: tableMinWidth(sobVar, dietVar) }}>
+          <div className="aq-feeding-mobile">
+            <div className="aq-feeding-tank-picker">
+              <button className="aq-control" type="button" aria-label="Tanque anterior" disabled={mobileTankIndex === 0}
+                onClick={() => setMobileTank(FF_TK_IDS[mobileTankIndex - 1])}>‹</button>
+              <label>
+                <span className="sr-only">Tanque</span>
+                <select value={mobileTank} onChange={event => {
+                  const tank = FF_TK_IDS.find(id => id === event.target.value)
+                  if (tank) setMobileTank(tank)
+                }}>
+                  {FF_TK_IDS.map(tank => <option key={tank} value={tank}>Tanque {tank}</option>)}
+                </select>
+              </label>
+              <button className="aq-control" type="button" aria-label="Tanque siguiente" disabled={mobileTankIndex === FF_TK_IDS.length - 1}
+                onClick={() => setMobileTank(FF_TK_IDS[mobileTankIndex + 1])}>›</button>
+            </div>
+
+            <fieldset className="aq-feeding-group">
+              <legend className="text-aq-amber">Sobrante</legend>
+              {sobVar === 'balde_tolva' && mobileInput('Tolva', 'sobrante_tolva_kg')}
+              {mobileInput('Balde', 'sobrante_balde_kg')}
+              {sobVar === 'balde_tolva' && mobileResult('Total', sobranteTotal(mobileCell, sobVar))}
+            </fieldset>
+
+            <fieldset className="aq-feeding-group">
+              <legend className="text-aq-blue">Dieta</legend>
+              {mobileInput(`Tolva ${calMajorLabel}`, 'dieta_tolva_kg')}
+              {is2CalTolva && mobileInput(`Tolva ${calMinorLabel}`, 'dieta_tolva_cal2_kg')}
+              {mobileInput(`Balde ${calMajorLabel}`, 'dieta_balde_cal1_kg')}
+              {is2Cal && mobileInput(`Balde ${calMinorLabel}`, 'dieta_balde_cal2_kg')}
+              {is2Cal && mobileResult(`Total ${calMajorLabel}`, dietaTotalMajor(mobileCell, majorIdx))}
+              {mobileResult('Total', dietaTotal(mobileCell, dietVar))}
+            </fieldset>
+
+            <fieldset className="aq-feeding-group">
+              <legend className="text-aq-green">Real</legend>
+              {mobileResult(`Tolva ${calMajorLabel}`, mobileReal.realTolva)}
+              {is2CalTolva && mobileResult(`Tolva ${calMinorLabel}`, mobileReal.realTolva2)}
+              {mobileResult(`Balde ${calMajorLabel}`, mobileReal.realBal1)}
+              {is2Cal && mobileResult(`Balde ${calMinorLabel}`, mobileReal.realBal2)}
+              {mobileResult('Total', mobileReal.realTotal)}
+            </fieldset>
+            <details className="aq-feeding-group aq-feeding-totals">
+              <summary>Totales de todos los tanques</summary>
+              {mobileResult('Sobrante', sumTanks(cell => sobranteTotal(cell, sobVar)))}
+              {mobileResult('Dieta', sumTanks(cell => dietaTotal(cell, dietVar)))}
+              {mobileResult('Real', sumTanks(cell => computeReal(cell, sobVar, dietVar, cal1Pct, cal2Pct).realTotal))}
+            </details>
+          </div>
+
+          <div className="aq-feeding-table-wrap overflow-x-auto">
+            <table className="border-collapse w-full" style={{ minWidth: tableMinWidth(sobVar, dietVar) }}>
               <thead>
                 {/* Fila 1: grupos de categoría */}
-                <tr className="border-b border-gray-100">
-                  <th className="sticky left-0 bg-white z-10 text-left px-3 py-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider w-12">TK</th>
+                <tr className="border-b border-aq-line">
+                  <th className="sticky left-0 bg-aq-surface z-10 text-left px-3 py-2 text-[11px] font-bold text-aq-muted uppercase tracking-wider w-12">TK</th>
 
-                  <th colSpan={sobCols} className="text-center py-2 px-1 border-l border-gray-100">
-                    <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider bg-amber-50 px-2 py-0.5 rounded-full">Sobrante</span>
+                  <th colSpan={sobCols} className="text-center py-2 px-1 border-l border-aq-line">
+                    <span className="text-[10px] font-bold text-aq-amber uppercase tracking-wider bg-aq-amber-soft px-2 py-0.5 rounded-full">Sobrante</span>
                   </th>
-                  <th colSpan={dietCols} className="text-center py-2 px-1 border-l border-gray-100">
-                    <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wider bg-blue-50 px-2 py-0.5 rounded-full">Dieta</span>
+                  <th colSpan={dietCols} className="text-center py-2 px-1 border-l border-aq-line">
+                    <span className="text-[10px] font-bold text-aq-blue uppercase tracking-wider bg-aq-blue-soft px-2 py-0.5 rounded-full">Dieta</span>
                   </th>
-                  <th colSpan={realCols} className="text-center py-2 px-1 border-l border-gray-100">
-                    <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider bg-emerald-50 px-2 py-0.5 rounded-full">Real</span>
+                  <th colSpan={realCols} className="text-center py-2 px-1 border-l border-aq-line">
+                    <span className="text-[10px] font-bold text-aq-green uppercase tracking-wider bg-aq-green-soft px-2 py-0.5 rounded-full">Real</span>
                   </th>
                 </tr>
 
                 {/* Fila 2: sub-columnas */}
-                <tr className="border-b border-gray-100 bg-gray-50/60">
-                  <th className="sticky left-0 bg-gray-50 z-10 px-3 py-1.5 w-12" />
+                <tr className="border-b border-aq-line bg-aq-raised">
+                  <th className="sticky left-0 bg-aq-raised z-10 px-3 py-1.5 w-12" />
 
                   {/* SOBRANTE */}
                   {sobVar === 'balde' ? (
@@ -574,23 +660,21 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
                   const dietMajTot = is2Cal ? dietaTotalMajor(cell, majorIdx) : null
                   const { realTolva, realTolva2, realBal1, realBal2, realTotal } =
                     computeReal(cell, sobVar, dietVar, cal1Pct, cal2Pct)
-                  const rowBg = idx % 2 === 1 ? '#f9fafb' : 'white'
 
                   return (
-                    <tr key={tk} className={`border-b border-gray-50 ${idx % 2 === 1 ? 'bg-gray-50/40' : ''}`}>
-                      <td className="sticky left-0 z-10 px-3 py-1.5 font-bold text-[12px] text-blue-500 whitespace-nowrap"
-                        style={{ background: rowBg }}>
+                    <tr key={tk} className={`border-b border-aq-line ${idx % 2 === 1 ? 'bg-aq-raised' : 'bg-aq-surface'}`}>
+                      <td className="sticky left-0 z-10 px-3 py-1.5 font-bold text-[12px] text-aq-blue whitespace-nowrap bg-inherit">
                         {tk}
                       </td>
 
                       {/* SOBRANTE */}
                       {sobVar === 'balde' ? (
-                        <td className="px-1 py-1 border-l border-gray-100 min-w-[64px]">
+                        <td className="px-1 py-1 border-l border-aq-line min-w-[64px]">
                           <CellInput value={cell.sobrante_balde_kg} onChange={v => setCell(tk, 'sobrante_balde_kg', v)} editing={editing} />
                         </td>
                       ) : (
                         <>
-                          <td className="px-1 py-1 border-l border-gray-100 min-w-[64px]">
+                          <td className="px-1 py-1 border-l border-aq-line min-w-[64px]">
                             <CellInput value={cell.sobrante_tolva_kg} onChange={v => setCell(tk, 'sobrante_tolva_kg', v)} editing={editing} />
                           </td>
                           <td className="px-1 py-1 min-w-[64px]">
@@ -603,7 +687,7 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
                       )}
 
                       {/* DIETA */}
-                      <td className="px-1 py-1 border-l border-gray-100 min-w-[64px]">
+                      <td className="px-1 py-1 border-l border-aq-line min-w-[64px]">
                         <CellInput value={cell.dieta_tolva_kg} onChange={v => setCell(tk, 'dieta_tolva_kg', v)} editing={editing} />
                       </td>
                       {is2CalTolva && (
@@ -629,7 +713,7 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
                       </td>
 
                       {/* REAL */}
-                      <td className="px-1 py-1 border-l border-gray-100 min-w-[64px]">
+                      <td className="px-1 py-1 border-l border-aq-line min-w-[64px]">
                         <CalcCell value={realTolva} positive />
                       </td>
                       {is2CalTolva && (
@@ -661,23 +745,23 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
           </div>
 
           {/* Leyenda */}
-          <div className="px-4 py-2.5 border-t border-gray-50 flex items-center gap-4 flex-wrap">
+          <div className="px-4 py-2.5 border-t border-aq-line flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-amber-400" />
-              <span className="text-[10px] text-gray-400">Sobrante — ingresar manualmente</span>
+              <span className="text-[10px] text-aq-muted">Sobrante — ingresar manualmente</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-blue-400" />
-              <span className="text-[10px] text-gray-400">Dieta — pauta del turno</span>
+              <span className="text-[10px] text-aq-muted">Dieta — pauta del turno</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span className="text-[10px] text-gray-400">Real — calculado automáticamente</span>
+              <span className="text-[10px] text-aq-muted">Real — calculado automáticamente</span>
             </div>
             {is2Cal && (
               <div className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-indigo-300" />
-                <span className="text-[10px] text-gray-400">Total {calMajorLabel} — tolva + balde del calibre mayor</span>
+                <span className="text-[10px] text-aq-muted">Total {calMajorLabel} — tolva + balde del calibre mayor</span>
               </div>
             )}
           </div>
@@ -685,11 +769,12 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
 
         {editing && (
           <button onClick={handleSave} disabled={saving}
-            className="w-full py-3.5 bg-blue-500 text-white text-[15px] font-semibold rounded-full shadow-sm shadow-blue-200 active:bg-blue-600 disabled:opacity-50 transition-colors">
+            className="w-full py-3.5 bg-aq-action text-white text-[15px] font-semibold rounded-full shadow-sm active:bg-aq-action-hover disabled:opacity-50 transition-colors">
             {saving ? 'Guardando…' : 'Guardar plan'}
           </button>
         )}
-        <div className="h-4" />
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -739,11 +824,11 @@ function TotalsRow({
   const rTot    = sumCol(tk => computeReal(rows[tk] ?? {}, sobVar, dietVar, cal1Pct, cal2Pct).realTotal)
 
   const td = 'px-1 py-2 text-center'
-  const bl = 'border-l border-gray-100'
+  const bl = 'border-l border-aq-line'
 
   return (
-    <tr className="border-t-2 border-gray-200 bg-gray-50/80">
-      <td className="sticky left-0 bg-gray-50 z-10 px-3 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap">
+    <tr className="border-t-2 border-aq-line bg-aq-raised">
+      <td className="sticky left-0 bg-aq-raised z-10 px-3 py-2 text-[10px] font-bold text-aq-muted uppercase tracking-wider whitespace-nowrap">
         Total
       </td>
 

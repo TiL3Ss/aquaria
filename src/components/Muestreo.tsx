@@ -1,6 +1,8 @@
 // src/components/Muestreo.tsx
 'use client'
 
+import ContentSkeleton from '@/components/ui/ContentSkeleton'
+import SectionShortcuts from '@/components/ui/SectionShortcuts'
 import { useState, useCallback, useMemo, useEffect } from 'react'
 import { upsertMuestreo, deleteMuestreo } from '@/app/dashboard/muestreo-actions'
 import { useRouter } from 'next/navigation'
@@ -167,9 +169,9 @@ function Toggle({ checked, onToggle, disabled }: { checked: boolean; onToggle: (
     <button type="button" onClick={onToggle} disabled={disabled}
       className={`relative inline-flex h-7 w-12 flex-shrink-0 rounded-full border-2 border-transparent
         transition-colors duration-200 focus:outline-none disabled:opacity-40
-        ${checked ? 'bg-blue-500' : 'bg-gray-200'}`}>
+        ${checked ? 'bg-aq-action' : 'bg-aq-line'}`}>
       <span className={`pointer-events-none inline-block h-6 w-6 transform rounded-full
-        bg-white shadow ring-0 transition duration-200
+        bg-aq-surface shadow ring-0 transition duration-200
         ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
     </button>
   )
@@ -177,8 +179,8 @@ function Toggle({ checked, onToggle, disabled }: { checked: boolean; onToggle: (
 
 function ConfigRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2.5 border-b border-gray-50 last:border-0">
-      <span className="text-[13px] text-gray-600 font-medium">{label}</span>
+    <div className="flex items-center justify-between gap-3 py-2.5 border-b border-aq-line last:border-0">
+      <span className="text-[13px] text-aq-secondary font-medium">{label}</span>
       <div className="flex items-center gap-2 flex-shrink-0">{children}</div>
     </div>
   )
@@ -186,10 +188,10 @@ function ConfigRow({ label, children }: { label: string; children: React.ReactNo
 
 function StatBadge({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="bg-white rounded-2xl px-4 py-3 text-center" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
-      <div className="text-[11px] text-gray-400 font-medium mb-0.5">{label}</div>
-      <div className="text-[18px] font-bold text-gray-900 tabular-nums">{value}</div>
-      {sub && <div className="text-[10px] text-blue-500 font-semibold mt-0.5">{sub}</div>}
+    <div className="bg-aq-surface rounded-2xl px-4 py-3 text-center" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
+      <div className="text-[11px] text-aq-muted font-medium mb-0.5">{label}</div>
+      <div className="text-[18px] font-bold text-aq-ink tabular-nums">{value}</div>
+      {sub && <div className="text-[10px] text-aq-blue font-semibold mt-0.5">{sub}</div>}
     </div>
   )
 }
@@ -375,24 +377,23 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
 
   if (loading) {
     return (
-      <div className="flex flex-col h-full bg-[#F2F2F7]">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-white">
+      <div className="flex flex-col h-full bg-aq-canvas">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-aq-line bg-aq-surface">
           <button onClick={onClose}
-            className="flex items-center gap-1 text-blue-500 text-[14px] font-medium active:opacity-60">
+            className="flex items-center gap-1 text-aq-blue text-[14px] font-medium active:opacity-60">
             <svg width="8" height="13" viewBox="0 0 8 13" fill="none">
               <path d="M7 1L1 6.5L7 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
             Volver
           </button>
           <div className="flex flex-col items-center leading-tight">
-            <span className="text-[13px] font-semibold text-gray-800">Muestreo</span>
-            <span className="text-[10px] text-gray-400 font-medium">{moduleName} · {formatDate(date)}</span>
+            <span className="text-[13px] font-semibold text-aq-ink">Muestreo</span>
+            <span className="text-[10px] text-aq-muted font-medium">{moduleName} · {formatDate(date)}</span>
           </div>
           <div className="w-16" />
         </div>
-        <div className="flex-1 flex flex-col items-center justify-center gap-3 text-gray-400">
-          <div className="w-6 h-6 rounded-full border-2 border-gray-200 border-t-blue-500 animate-spin" />
-          <span className="text-[13px] font-medium">Cargando muestreo…</span>
+        <div className="aq-wide overflow-y-auto">
+          <ContentSkeleton label="Cargando muestreo…" />
         </div>
       </div>
     )
@@ -403,24 +404,24 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
   // ══════════════════════════════════════════════════════
   if (showStats) {
     return (
-      <div className="flex flex-col h-full bg-[#F2F2F7]">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-white sticky top-0 z-10">
+      <div className="flex flex-col h-full bg-aq-canvas">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-aq-line bg-aq-surface sticky top-0 z-10">
           <button onClick={() => setShowStats(false)}
-            className="flex items-center gap-1 text-blue-500 text-[14px] font-medium active:opacity-60">
+            className="flex items-center gap-1 text-aq-blue text-[14px] font-medium active:opacity-60">
             <svg width="8" height="13" viewBox="0 0 8 13" fill="none">
               <path d="M7 1L1 6.5L7 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
             Volver
           </button>
-          <span className="text-[13px] font-bold text-gray-800">Resultados del Muestreo</span>
+          <span className="text-[13px] font-bold text-aq-ink">Resultados del Muestreo</span>
           <div className="w-16" />
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-          <div className="bg-white rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
-            <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-blue-50 text-blue-500 text-[11px] font-bold flex items-center justify-center">G</span>
-              <span className="text-[14px] font-semibold text-gray-900">Global — todos los estanques</span>
+        <div className="aq-wide flex-1 overflow-y-auto space-y-4">
+          <div className="bg-aq-surface rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
+            <div className="px-4 py-3 border-b border-aq-line flex items-center gap-2">
+              <span className="w-6 h-6 rounded-lg bg-aq-blue-soft text-aq-blue text-[11px] font-bold flex items-center justify-center">G</span>
+              <span className="text-[14px] font-semibold text-aq-ink">Global — todos los estanques</span>
             </div>
             <div className="p-4 grid grid-cols-2 gap-3">
               <StatBadge label="Total peces" value={String(stats.totalGlobal)} />
@@ -445,42 +446,42 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
-            <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 text-[11px] font-bold flex items-center justify-center">E</span>
-              <span className="text-[14px] font-semibold text-gray-900">Por estanque</span>
+          <div className="bg-aq-surface rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
+            <div className="px-4 py-3 border-b border-aq-line flex items-center gap-2">
+              <span className="w-6 h-6 rounded-lg bg-aq-green-soft text-aq-green text-[11px] font-bold flex items-center justify-center">E</span>
+              <span className="text-[14px] font-semibold text-aq-ink">Por estanque</span>
             </div>
-            <div className="divide-y divide-gray-50">
+            <div className="divide-y divide-aq-line">
               {stats.perEstanque.map((s, i) => (
                 <div key={i} className="px-4 py-3">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[13px] font-bold text-blue-500">Estanque {s.numero}</span>
-                    <span className="text-[11px] text-gray-400">{s.total} peces</span>
+                    <span className="text-[13px] font-bold text-aq-blue">Estanque {s.numero}</span>
+                    <span className="text-[11px] text-aq-muted">{s.total} peces</span>
                   </div>
                   <div className={`grid gap-2 ${config.con_operculos ? 'grid-cols-3' : 'grid-cols-2'}`}>
-                    <div className="bg-gray-50 rounded-xl px-3 py-2 text-center">
-                      <div className="text-[9px] text-gray-400 font-semibold uppercase tracking-wide">
+                    <div className="bg-aq-raised rounded-xl px-3 py-2 text-center">
+                      <div className="text-[9px] text-aq-muted font-semibold uppercase tracking-wide">
                         Peso prom. ({config.peso_unidad === 'gramos' ? 'g' : 'kg'})
                       </div>
-                      <div className="text-[14px] font-bold text-gray-800 tabular-nums mt-0.5">
+                      <div className="text-[14px] font-bold text-aq-ink tabular-nums mt-0.5">
                         {s.promPeso !== null ? s.promPeso.toFixed(2) : '—'}
                       </div>
                     </div>
                     {config.con_operculos && (
                       <>
-                        <div className="bg-amber-50 rounded-xl px-3 py-2 text-center">
-                          <div className="text-[9px] text-amber-600 font-semibold uppercase tracking-wide">OP Izq.</div>
-                          <div className="text-[14px] font-bold text-amber-700 tabular-nums mt-0.5">
+                        <div className="bg-aq-amber-soft rounded-xl px-3 py-2 text-center">
+                          <div className="text-[9px] text-aq-amber font-semibold uppercase tracking-wide">OP Izq.</div>
+                          <div className="text-[14px] font-bold text-aq-amber tabular-nums mt-0.5">
                             {s.total > 0 ? `${((s.opIzqCount / s.total) * 100).toFixed(0)}%` : '—'}
                           </div>
-                          <div className="text-[9px] text-amber-500">{s.opIzqCount}</div>
+                          <div className="text-[9px] text-aq-amber">{s.opIzqCount}</div>
                         </div>
-                        <div className="bg-orange-50 rounded-xl px-3 py-2 text-center">
-                          <div className="text-[9px] text-orange-600 font-semibold uppercase tracking-wide">OP Der.</div>
-                          <div className="text-[14px] font-bold text-orange-700 tabular-nums mt-0.5">
+                        <div className="bg-aq-amber-soft rounded-xl px-3 py-2 text-center">
+                          <div className="text-[9px] text-aq-amber font-semibold uppercase tracking-wide">OP Der.</div>
+                          <div className="text-[14px] font-bold text-aq-amber tabular-nums mt-0.5">
                             {s.total > 0 ? `${((s.opDerCount / s.total) * 100).toFixed(0)}%` : '—'}
                           </div>
-                          <div className="text-[9px] text-orange-500">{s.opDerCount}</div>
+                          <div className="text-[9px] text-aq-amber">{s.opDerCount}</div>
                         </div>
                       </>
                     )}
@@ -499,27 +500,27 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
   // RENDER — MAIN VIEW
   // ══════════════════════════════════════════════════════
   return (
-    <div className="flex flex-col h-full bg-[#F2F2F7]">
+    <div className="flex flex-col h-full bg-aq-canvas">
 
       {/* ── Top bar ── */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-white sticky top-0 z-10">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-aq-line bg-aq-surface sticky top-0 z-10">
         <button onClick={onClose}
-          className="flex items-center gap-1 text-blue-500 text-[14px] font-medium active:opacity-60">
+          className="flex items-center gap-1 text-aq-blue text-[14px] font-medium active:opacity-60">
           <svg width="8" height="13" viewBox="0 0 8 13" fill="none">
             <path d="M7 1L1 6.5L7 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
           Volver
         </button>
         <div className="flex flex-col items-center leading-tight">
-          <span className="text-[13px] font-semibold text-gray-800">Muestreo</span>
-          <span className="text-[10px] text-gray-400 font-medium">{moduleName} · {formatDate(date)}</span>
+          <span className="text-[13px] font-semibold text-aq-ink">Muestreo</span>
+          <span className="text-[10px] text-aq-muted font-medium">{moduleName} · {formatDate(date)}</span>
         </div>
         <div className="flex items-center gap-1.5">
-          {saveOk && <span className="text-[12px] text-green-600 font-semibold">✓</span>}
+          {saveOk && <span className="text-[12px] text-aq-green font-semibold">✓</span>}
           {/* Botón eliminar — solo visible si hay sesión guardada */}
           {sessionId && (
             <button onClick={() => setShowDelete(true)}
-              className="w-8 h-8 flex items-center justify-center rounded-xl bg-red-50 text-red-400 active:opacity-60">
+              className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-red-soft text-aq-red active:opacity-60">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="3 6 5 6 21 6"/>
                 <path d="M19 6l-1 14H6L5 6"/>
@@ -529,13 +530,13 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
             </button>
           )}
           <button onClick={() => setShowStats(true)}
-            className="w-8 h-8 flex items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 active:opacity-60">
+            className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-violet-soft text-aq-violet active:opacity-60">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
             </svg>
           </button>
           <button onClick={handleSave} disabled={saving}
-            className="bg-blue-500 text-white text-[13px] font-semibold px-3.5 py-1.5 rounded-full shadow-sm shadow-blue-200 active:bg-blue-600 disabled:opacity-50">
+            className="bg-aq-action text-white text-[13px] font-semibold px-3.5 py-1.5 rounded-full shadow-sm active:bg-aq-action-hover disabled:opacity-50">
             {saving ? '…' : 'Guardar'}
           </button>
         </div>
@@ -543,7 +544,7 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
 
       {/* ── Error banner ── */}
       {error && (
-        <div className="mx-4 mt-3 px-3 py-2 bg-red-50 border border-red-200 rounded-xl text-[12px] text-red-600 flex items-start gap-2">
+        <div className="mx-4 mt-3 px-3 py-2 bg-aq-red-soft border border-red-200 rounded-xl text-[12px] text-aq-red flex items-start gap-2">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="flex-shrink-0 mt-0.5">
             <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
           </svg>
@@ -553,7 +554,7 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
 
       {/* ── Indicador de datos cargados ── */}
       {sessionId && !saveOk && (
-        <div className="mx-4 mt-3 px-3 py-2 bg-emerald-50 border border-emerald-100 rounded-xl text-[11px] text-emerald-600 flex items-center gap-1.5">
+        <div className="mx-4 mt-3 px-3 py-2 bg-aq-green-soft border border-emerald-100 rounded-xl text-[11px] text-aq-green flex items-center gap-1.5">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
             <polyline points="3,8 6,11 13,4" stroke="#16a34a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
@@ -561,30 +562,37 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+      <div className="flex-1 overflow-y-auto">
+      <div className="aq-wide aq-form-shell aq-sampling">
+        <SectionShortcuts sections={[
+          { id: 'sample-config', label: 'Configuración' },
+          { id: 'sample-tanks', label: 'Estanques' },
+          { id: 'sample-fish', label: 'Mediciones' },
+        ]} />
+        <div className="aq-form-content aq-sampling-grid">
 
         {/* ── 1. Configuración ── */}
-        <div className="bg-white rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
-          <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-blue-50 text-blue-500 text-[11px] font-bold flex items-center justify-center">1</span>
-            <span className="text-[14px] font-semibold text-gray-900">Configuración</span>
+        <div id="sample-config" tabIndex={-1} className="aq-anchor bg-aq-surface rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
+          <div className="px-4 py-3 border-b border-aq-line flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-aq-blue-soft text-aq-blue text-[11px] font-bold flex items-center justify-center">1</span>
+            <span className="text-[14px] font-semibold text-aq-ink">Configuración</span>
             {configLocked ? (
               <button onClick={() => setConfigLocked(false)}
-                className="ml-auto text-[11px] text-blue-500 font-semibold active:opacity-60">Editar</button>
+                className="ml-auto text-[11px] text-aq-blue font-semibold active:opacity-60">Editar</button>
             ) : (
               <button onClick={() => setConfigLocked(true)}
-                className="ml-auto text-[11px] text-blue-500 font-semibold active:opacity-60">Confirmar</button>
+                className="ml-auto text-[11px] text-aq-blue font-semibold active:opacity-60">Confirmar</button>
             )}
           </div>
           <div className="px-4 py-1">
             <ConfigRow label="Opérculos">
-              <span className={`text-[11px] font-semibold ${!config.con_operculos ? 'text-blue-500' : 'text-gray-400'}`}>No</span>
+              <span className={`text-[11px] font-semibold ${!config.con_operculos ? 'text-aq-blue' : 'text-aq-muted'}`}>No</span>
               <Toggle
                 checked={config.con_operculos}
                 onToggle={() => !configLocked && applyConfig({ ...config, con_operculos: !config.con_operculos })}
                 disabled={configLocked}
               />
-              <span className={`text-[11px] font-semibold ${config.con_operculos ? 'text-blue-500' : 'text-gray-400'}`}>Sí</span>
+              <span className={`text-[11px] font-semibold ${config.con_operculos ? 'text-aq-blue' : 'text-aq-muted'}`}>Sí</span>
             </ConfigRow>
 
             <ConfigRow label="Tipo de peso">
@@ -592,7 +600,7 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
                 <button key={v} type="button" disabled={configLocked}
                   onClick={() => applyConfig({ ...config, peso_unidad: v })}
                   className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-colors disabled:opacity-50
-                    ${config.peso_unidad === v ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500 active:bg-gray-200'}`}>
+                    ${config.peso_unidad === v ? 'bg-aq-action text-white' : 'bg-aq-raised text-aq-secondary active:bg-aq-line'}`}>
                   {v === 'gramos' ? 'Gramos (g)' : 'Kilos (kg)'}
                 </button>
               ))}
@@ -602,13 +610,13 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
               <div className="flex items-center gap-2">
                 <button disabled={configLocked || config.cantidad_estanques <= 1}
                   onClick={() => handleCantidadChange(String(config.cantidad_estanques - 1))}
-                  className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center active:bg-gray-200 disabled:opacity-40">
+                  className="w-8 h-8 rounded-full bg-aq-raised flex items-center justify-center active:bg-aq-line disabled:opacity-40">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2.5" strokeLinecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 </button>
-                <span className="text-[17px] font-bold text-gray-900 tabular-nums w-6 text-center">{config.cantidad_estanques}</span>
+                <span className="text-[17px] font-bold text-aq-ink tabular-nums w-6 text-center">{config.cantidad_estanques}</span>
                 <button disabled={configLocked || config.cantidad_estanques >= 20}
                   onClick={() => handleCantidadChange(String(config.cantidad_estanques + 1))}
-                  className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center active:bg-gray-200 disabled:opacity-40">
+                  className="w-8 h-8 rounded-full bg-aq-raised flex items-center justify-center active:bg-aq-line disabled:opacity-40">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 </button>
               </div>
@@ -616,13 +624,14 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
           </div>
         </div>
 
+        <div id="sample-tanks" tabIndex={-1} className="aq-anchor space-y-3">
         {/* ── 2. Navegación de estanques ── */}
         {config.cantidad_estanques > 1 && (
           <div className="flex gap-2 overflow-x-auto scrollbar-none pb-0.5">
             {estanques.map((e, i) => (
               <button key={i} onClick={() => setActiveEstanque(i)}
                 className={`flex-shrink-0 px-4 py-2 rounded-2xl text-[12px] font-bold transition-all active:scale-95
-                  ${activeEstanque === i ? 'bg-blue-500 text-white shadow-sm shadow-blue-200' : 'bg-white text-gray-500'}`}
+                  ${activeEstanque === i ? 'bg-aq-action text-white shadow-sm' : 'bg-aq-surface text-aq-secondary'}`}
                 style={activeEstanque !== i ? { boxShadow: '0 1px 4px rgba(0,0,0,0.07)' } : {}}>
                 TK {e.numero_estanque}
               </button>
@@ -631,55 +640,57 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
         )}
 
         {/* ── 3. Metadata del estanque activo ── */}
-        <div className="bg-white rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
-          <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+        <div className="bg-aq-surface rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
+          <div className="px-4 py-3 border-b border-aq-line flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 text-[11px] font-bold flex items-center justify-center">2</span>
-              <span className="text-[14px] font-semibold text-gray-900">Muestreo — Estanque {est.numero_estanque}</span>
+              <span className="w-6 h-6 rounded-lg bg-aq-green-soft text-aq-green text-[11px] font-bold flex items-center justify-center">2</span>
+              <span className="text-[14px] font-semibold text-aq-ink">Muestreo — Estanque {est.numero_estanque}</span>
             </div>
-            <span className="text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">
+            <span className="text-[11px] font-bold bg-aq-green-soft text-aq-green px-2 py-0.5 rounded-full">
               {activeEstanque + 1}/{config.cantidad_estanques}
             </span>
           </div>
 
           <div className="px-4 pt-3 pb-4 grid grid-cols-2 gap-3">
             <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Fecha</p>
+              <p className="text-[10px] font-bold text-aq-muted uppercase tracking-wider mb-1">Fecha</p>
               <div className="flex gap-1.5">
                 <input type="date" value={est.fecha} onChange={e => setMeta('fecha', e.target.value)}
-                  className="flex-1 min-w-0 px-2 py-2 rounded-xl text-[12px] border border-gray-200 outline-none focus:border-blue-400 bg-white" />
+                  className="flex-1 min-w-0 px-2 py-2 rounded-xl text-[12px] border border-aq-line outline-none focus:border-blue-400 bg-aq-surface" />
                 <button onClick={() => setMeta('fecha', todayStr())}
-                  className="px-2 py-2 rounded-xl bg-blue-50 text-blue-500 text-[10px] font-bold active:bg-blue-100 flex-shrink-0">
+                  className="px-2 py-2 rounded-xl bg-aq-blue-soft text-aq-blue text-[10px] font-bold active:bg-aq-blue-soft flex-shrink-0">
                   Hoy
                 </button>
               </div>
             </div>
             <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">N° Estanque</p>
+              <p className="text-[10px] font-bold text-aq-muted uppercase tracking-wider mb-1">N° Estanque</p>
               <input type="text" value={est.numero_estanque} onChange={e => setMeta('numero_estanque', e.target.value)}
                 placeholder="ej. 101"
-                className="w-full px-3 py-2.5 rounded-xl text-[13px] border border-gray-200 outline-none focus:border-blue-400 bg-white" />
+                className="w-full px-3 py-2.5 rounded-xl text-[13px] border border-aq-line outline-none focus:border-blue-400 bg-aq-surface" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Grupo / BACH</p>
+              <p className="text-[10px] font-bold text-aq-muted uppercase tracking-wider mb-1">Grupo / BACH</p>
               <input type="text" value={est.grupo} onChange={e => setMeta('grupo', e.target.value)}
                 placeholder="ej. BACH2025-1"
-                className="w-full px-3 py-2.5 rounded-xl text-[13px] border border-gray-200 outline-none focus:border-blue-400 bg-white" />
+                className="w-full px-3 py-2.5 rounded-xl text-[13px] border border-aq-line outline-none focus:border-blue-400 bg-aq-surface" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Responsable</p>
+              <p className="text-[10px] font-bold text-aq-muted uppercase tracking-wider mb-1">Responsable</p>
               <input type="text" value={est.responsable} onChange={e => setMeta('responsable', e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl text-[13px] border border-gray-200 outline-none focus:border-blue-400 bg-white" />
+                className="w-full px-3 py-2.5 rounded-xl text-[13px] border border-aq-line outline-none focus:border-blue-400 bg-aq-surface" />
             </div>
           </div>
         </div>
 
+        </div>
+
         {/* ── 4. Tabla de peces ── */}
-        <div className="bg-white rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
-          <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-blue-50 text-blue-500 text-[11px] font-bold flex items-center justify-center">3</span>
-            <span className="text-[14px] font-semibold text-gray-900">Datos de peces</span>
-            <span className="ml-auto text-[10px] text-gray-400 font-mono">
+        <div id="sample-fish" tabIndex={-1} className="aq-anchor bg-aq-surface rounded-2xl overflow-hidden" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
+          <div className="px-4 py-3 border-b border-aq-line flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-aq-blue-soft text-aq-blue text-[11px] font-bold flex items-center justify-center">3</span>
+            <span className="text-[14px] font-semibold text-aq-ink">Datos de peces</span>
+            <span className="ml-auto text-[10px] text-aq-muted font-mono">
               {est.peces.filter(p => p.peso !== '').length}/{est.peces.length} ingresados
             </span>
           </div>
@@ -687,18 +698,18 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
           <div className="overflow-x-auto">
             <table className="border-collapse w-full" style={{ minWidth: config.con_operculos ? '360px' : '220px' }}>
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50/60">
-                  <th className="sticky left-0 bg-gray-50 z-10 px-3 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider text-center w-10">N°</th>
-                  <th className="px-2 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider text-center">
+                <tr className="border-b border-aq-line bg-aq-raised">
+                  <th className="sticky left-0 bg-aq-raised z-10 px-3 py-2 text-[10px] font-bold text-aq-muted uppercase tracking-wider text-center w-10">N°</th>
+                  <th className="px-2 py-2 text-[10px] font-bold text-aq-muted uppercase tracking-wider text-center">
                     Peso ({config.peso_unidad === 'gramos' ? 'g' : 'kg'})
                   </th>
                   {config.con_operculos && (
                     <>
-                      <th className="px-2 py-2 text-[10px] font-bold text-amber-500 uppercase tracking-wider text-center border-l border-gray-100">
-                        OP Izq.<span className="block text-[8px] text-amber-400 font-normal normal-case">1–50</span>
+                      <th className="px-2 py-2 text-[10px] font-bold text-aq-amber uppercase tracking-wider text-center border-l border-aq-line">
+                        OP Izq.<span className="block text-[8px] text-aq-amber font-normal normal-case">1–50</span>
                       </th>
-                      <th className="px-2 py-2 text-[10px] font-bold text-orange-500 uppercase tracking-wider text-center">
-                        OP Der.<span className="block text-[8px] text-orange-400 font-normal normal-case">1–50</span>
+                      <th className="px-2 py-2 text-[10px] font-bold text-aq-amber uppercase tracking-wider text-center">
+                        OP Der.<span className="block text-[8px] text-aq-amber font-normal normal-case">1–50</span>
                       </th>
                     </>
                   )}
@@ -708,10 +719,10 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
                 {est.peces.map((pez, pi) => {
                   const conOpEstaFila = config.con_operculos && pi < 50
                   return (
-                    <tr key={pi} className={`border-b border-gray-50 ${pi % 2 === 1 ? 'bg-gray-50/30' : ''}`}>
+                    <tr key={pi} className={`border-b border-aq-line ${pi % 2 === 1 ? 'bg-gray-50/30' : ''}`}>
                       <td className={`sticky left-0 z-10 px-3 py-1 text-[12px] font-bold text-center tabular-nums
-                        ${pi < 50 && config.con_operculos ? 'text-blue-500' : 'text-gray-400'}
-                        ${pi % 2 === 1 ? 'bg-gray-50' : 'bg-white'}`}>
+                        ${pi < 50 && config.con_operculos ? 'text-aq-blue' : 'text-aq-muted'}
+                        ${pi % 2 === 1 ? 'bg-aq-raised' : 'bg-aq-surface'}`}>
                         {pez.numero}
                       </td>
                       <td className="px-1 py-1">
@@ -719,18 +730,18 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
                           value={pez.peso}
                           onChange={e => setPezField(pi, 'peso', e.target.value)}
                           placeholder="—"
-                          className="w-full text-center text-[12px] tabular-nums rounded-lg px-1 py-1.5 border border-transparent outline-none focus:border-blue-300 focus:ring-1 focus:ring-blue-100 bg-transparent focus:bg-white transition-all"
+                          className="w-full text-center text-[12px] tabular-nums rounded-lg px-1 py-1.5 border border-transparent outline-none focus:border-blue-300 focus:ring-1 focus:ring-blue-100 bg-transparent focus:bg-aq-surface transition-all"
                         />
                       </td>
                       {config.con_operculos && (
                         <>
-                          <td className="px-1 py-1 border-l border-gray-100">
+                          <td className="px-1 py-1 border-l border-aq-line">
                             {conOpEstaFila ? (
                               <input type="number" min="1" max="9" step="1"
                                 value={pez.op_izq}
                                 onChange={e => setPezField(pi, 'op_izq', e.target.value)}
                                 placeholder="—"
-                                className="w-full text-center text-[12px] tabular-nums rounded-lg px-1 py-1.5 border border-transparent outline-none focus:border-amber-300 focus:ring-1 focus:ring-amber-100 bg-transparent focus:bg-white transition-all"
+                                className="w-full text-center text-[12px] tabular-nums rounded-lg px-1 py-1.5 border border-transparent outline-none focus:border-amber-300 focus:ring-1 focus:ring-amber-100 bg-transparent focus:bg-aq-surface transition-all"
                               />
                             ) : <span className="block text-center text-[11px] text-gray-200">—</span>}
                           </td>
@@ -740,7 +751,7 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
                                 value={pez.op_der}
                                 onChange={e => setPezField(pi, 'op_der', e.target.value)}
                                 placeholder="—"
-                                className="w-full text-center text-[12px] tabular-nums rounded-lg px-1 py-1.5 border border-transparent outline-none focus:border-orange-300 focus:ring-1 focus:ring-orange-100 bg-transparent focus:bg-white transition-all"
+                                className="w-full text-center text-[12px] tabular-nums rounded-lg px-1 py-1.5 border border-transparent outline-none focus:border-orange-300 focus:ring-1 focus:ring-orange-100 bg-transparent focus:bg-aq-surface transition-all"
                               />
                             ) : <span className="block text-center text-[11px] text-gray-200">—</span>}
                           </td>
@@ -753,14 +764,14 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
             </table>
           </div>
 
-          <div className="px-4 py-3 border-t border-gray-50 flex items-center gap-2">
+          <div className="px-4 py-3 border-t border-aq-line flex items-center gap-2">
             <button onClick={removePez} disabled={est.peces.length <= 1}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 text-gray-600 text-[12px] font-semibold active:bg-gray-200 disabled:opacity-40 transition-colors">
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-aq-raised text-aq-secondary text-[12px] font-semibold active:bg-aq-line disabled:opacity-40 transition-colors">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
               Quitar
             </button>
             <button onClick={addPez} disabled={est.peces.length >= 200}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 text-blue-600 text-[12px] font-semibold active:bg-blue-100 disabled:opacity-40 transition-colors">
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-aq-blue-soft text-aq-blue text-[12px] font-semibold active:bg-aq-blue-soft disabled:opacity-40 transition-colors">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               Agregar pez
             </button>
@@ -769,12 +780,12 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
           {config.con_operculos && (
             <div className="px-4 pb-3 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-400 flex-shrink-0" />
-              <span className="text-[10px] text-gray-400">Opérculos registrados en peces 1–50 únicamente</span>
+              <span className="text-[10px] text-aq-muted">Opérculos registrados en peces 1–50 únicamente</span>
             </div>
           )}
 
-          <div className="px-4 pb-4 border-t border-gray-50 pt-3">
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+          <div className="px-4 pb-4 border-t border-aq-line pt-3">
+            <p className="text-[10px] font-bold text-aq-muted uppercase tracking-wider mb-1.5">
               Observaciones del estanque
             </p>
             <textarea
@@ -782,9 +793,9 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
               onChange={e => setMeta('observaciones', e.target.value)}
               placeholder="Notas, incidencias o comentarios del estanque…"
               rows={3}
-              className="w-full px-3 py-2.5 rounded-xl text-[13px] border border-gray-200 outline-none
-                focus:border-blue-400 focus:ring-1 focus:ring-blue-100 bg-white resize-none
-                placeholder:text-gray-300 text-gray-700"
+              className="w-full px-3 py-2.5 rounded-xl text-[13px] border border-aq-line outline-none
+                focus:border-blue-400 focus:ring-1 focus:ring-blue-100 bg-aq-surface resize-none
+                placeholder:text-aq-muted text-aq-ink"
             />
           </div>
         </div>
@@ -794,17 +805,17 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
           <div className="flex items-center gap-3">
             <button onClick={() => setActiveEstanque(i => Math.max(0, i - 1))}
               disabled={activeEstanque === 0}
-              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-white text-gray-700 text-[14px] font-semibold active:bg-gray-50 disabled:opacity-30 transition-all"
+              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-aq-surface text-aq-ink text-[14px] font-semibold active:bg-aq-raised disabled:opacity-30 transition-all"
               style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
               <svg width="8" height="13" viewBox="0 0 8 13" fill="none"><path d="M7 1L1 6.5L7 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
               Anterior
             </button>
-            <div className="text-[12px] font-bold text-gray-400 flex-shrink-0 tabular-nums">
+            <div className="text-[12px] font-bold text-aq-muted flex-shrink-0 tabular-nums">
               {activeEstanque + 1} / {config.cantidad_estanques}
             </div>
             <button onClick={() => setActiveEstanque(i => Math.min(config.cantidad_estanques - 1, i + 1))}
               disabled={activeEstanque === config.cantidad_estanques - 1}
-              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-white text-gray-700 text-[14px] font-semibold active:bg-gray-50 disabled:opacity-30 transition-all"
+              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-aq-surface text-aq-ink text-[14px] font-semibold active:bg-aq-raised disabled:opacity-30 transition-all"
               style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.07)' }}>
               Siguiente
               <svg width="8" height="13" viewBox="0 0 8 13" fill="none"><path d="M1 1L7 6.5L1 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
@@ -813,20 +824,22 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
         )}
 
         <button onClick={handleSave} disabled={saving}
-          className="w-full py-3.5 bg-blue-500 text-white text-[15px] font-semibold rounded-full shadow-sm shadow-blue-200 active:bg-blue-600 disabled:opacity-50 transition-colors">
+          className="w-full py-3.5 bg-aq-action text-white text-[15px] font-semibold rounded-full shadow-sm active:bg-aq-action-hover disabled:opacity-50 transition-colors">
           {saving ? 'Guardando…' : 'Guardar muestreo'}
         </button>
 
         <div className="h-4" />
+        </div>
+      </div>
       </div>
 
       {/* ══ DELETE SHEET ══ */}
       {showDelete && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/40">
-          <div className="bg-white rounded-t-3xl w-full max-w-lg mx-auto px-5 pt-4 pb-safe space-y-4"
+          <div className="bg-aq-surface rounded-t-3xl w-full max-w-lg mx-auto px-5 pt-4 pb-safe space-y-4"
             style={{ animation: 'slideUp 0.25s ease-out' }}>
-            <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto" />
-            <div className="w-14 h-14 rounded-2xl bg-red-100 flex items-center justify-center mx-auto">
+            <div className="w-10 h-1 bg-aq-line rounded-full mx-auto" />
+            <div className="w-14 h-14 rounded-2xl bg-aq-red-soft flex items-center justify-center mx-auto">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round">
                 <polyline points="3 6 5 6 21 6"/>
                 <path d="M19 6l-1 14H6L5 6"/>
@@ -835,8 +848,8 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
               </svg>
             </div>
             <div className="text-center space-y-1">
-              <h3 className="text-[18px] font-bold text-gray-900">Eliminar muestreo</h3>
-              <p className="text-[13px] text-gray-500 leading-relaxed">
+              <h3 className="text-[18px] font-bold text-aq-ink">Eliminar muestreo</h3>
+              <p className="text-[13px] text-aq-secondary leading-relaxed">
                 Se eliminarán todos los datos del muestreo de{' '}
                 <span className="font-semibold">{moduleName}</span> del{' '}
                 <span className="font-semibold">{formatDate(date)}</span>.{' '}
@@ -844,8 +857,8 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
               </p>
             </div>
             <div className="space-y-1.5">
-              <label className="text-[12px] font-bold text-gray-500 uppercase tracking-wider px-0.5">
-                Escribe <span className="text-red-500 font-mono">ELIMINAR</span> para confirmar
+              <label className="text-[12px] font-bold text-aq-secondary uppercase tracking-wider px-0.5">
+                Escribe <span className="text-aq-red font-mono">ELIMINAR</span> para confirmar
               </label>
               <input
                 type="text"
@@ -853,13 +866,13 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
                 onChange={e => setDeleteInput(e.target.value)}
                 placeholder="ELIMINAR"
                 autoCapitalize="characters"
-                className="w-full px-4 py-3.5 bg-gray-50 rounded-2xl text-[15px] font-mono border border-gray-200 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-50 transition-all"
+                className="w-full px-4 py-3.5 bg-aq-raised rounded-2xl text-[15px] font-mono border border-aq-line outline-none focus:border-red-400 focus:ring-2 focus:ring-red-50 transition-all"
               />
             </div>
             <div className="flex gap-3 pb-2">
               <button
                 onClick={() => { setShowDelete(false); setDeleteInput('') }}
-                className="flex-1 py-3.5 rounded-2xl bg-gray-100 text-gray-700 font-semibold text-[15px] active:bg-gray-200 transition-colors">
+                className="flex-1 py-3.5 rounded-2xl bg-aq-raised text-aq-ink font-semibold text-[15px] active:bg-aq-line transition-colors">
                 Cancelar
               </button>
               <button

@@ -15,7 +15,7 @@ export default async function RegisterPage({ searchParams }: Props) {
 
   return (
     <AccessCodeGate>
-    <div className="min-h-dvh flex items-center justify-center px-4 bg-[#f2f2f7]">
+    <div className="min-h-dvh flex items-center justify-center px-4 bg-aq-canvas">
 
       <div className="w-full max-w-md">
 
@@ -26,10 +26,10 @@ export default async function RegisterPage({ searchParams }: Props) {
             <UserPlus size={30} className="text-white" />
           </div>
 
-          <h1 className="text-3xl font-semibold tracking-tight text-black">
+          <h1 className="text-3xl font-semibold tracking-tight text-aq-ink">
             Crear cuenta
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-aq-secondary mt-1">
             Completa tus datos para registrarte
           </p>
         </div>
@@ -37,21 +37,21 @@ export default async function RegisterPage({ searchParams }: Props) {
         {/* Alerta */}
         {params.error && (
           <div className="mb-4 flex items-start gap-2 px-4 py-3 rounded-2xl
-            bg-red-50/80 backdrop-blur-md border border-red-100 shadow-sm">
-            <AlertCircle size={16} className="text-red-500 mt-[2px] flex-shrink-0" />
-            <p className="text-[13px] text-red-600 leading-snug">
+            bg-aq-red-soft border border-red-100 shadow-sm">
+            <AlertCircle size={16} className="text-aq-red mt-[2px] flex-shrink-0" />
+            <p className="text-[13px] text-aq-red leading-snug">
               {decodeURIComponent(params.error)}
             </p>
           </div>
         )}
 
         {/* Card */}
-        <div className="bg-white rounded-[32px] shadow-sm border border-gray-200">
+        <div className="bg-aq-surface rounded-[32px] shadow-sm border border-aq-line">
           <form action={registerAction} className="p-6 space-y-5">
 
             {/* Nombre */}
             <div>
-              <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 block">
+              <label className="text-xs font-semibold text-aq-muted uppercase tracking-wider mb-2 block">
                 Nombre completo
               </label>
               <input
@@ -60,23 +60,23 @@ export default async function RegisterPage({ searchParams }: Props) {
                 placeholder="Nombre Completo"
                 required
                 autoComplete="name"
-                className="w-full px-4 py-3 text-[15px] rounded-full bg-[#f2f2f7] outline-none focus:ring-2 focus:ring-black/10 transition placeholder-gray-400 text-gray-900"
+                className="w-full px-4 py-3 text-[15px] rounded-full bg-aq-canvas outline-none focus:ring-2 focus:ring-black/10 transition placeholder-gray-400 text-aq-ink"
               />
             </div>
 
             {/* RUT */}
             <div>
-              <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 block">
+              <label className="text-xs font-semibold text-aq-muted uppercase tracking-wider mb-2 block">
                 RUT
               </label>
-              <div className="bg-[#f2f2f7] rounded-full px-4 focus-within:ring-2 focus-within:ring-black/10 transition">
+              <div className="bg-aq-canvas rounded-full px-4 focus-within:ring-2 focus-within:ring-black/10 transition">
                 <RutInput name="rut" required />
               </div>
             </div>
 
             {/* Email */}
             <div>
-              <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 block">
+              <label className="text-xs font-semibold text-aq-muted uppercase tracking-wider mb-2 block">
                 Correo electrónico
               </label>
               <input
@@ -85,13 +85,13 @@ export default async function RegisterPage({ searchParams }: Props) {
                 placeholder="nombre@empresa.cl"
                 required
                 autoComplete="email"
-                className="w-full px-4 py-3 text-[15px] rounded-full bg-[#f2f2f7] outline-none focus:ring-2 focus:ring-black/10 transition placeholder-gray-400 text-gray-900"
+                className="w-full px-4 py-3 text-[15px] rounded-full bg-aq-canvas outline-none focus:ring-2 focus:ring-black/10 transition placeholder-gray-400 text-aq-ink"
               />
             </div>
 
             {/* Contraseña */}
             <div>
-              <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 block">
+              <label className="text-xs font-semibold text-aq-muted uppercase tracking-wider mb-2 block">
                 Contraseña
               </label>
               <input
@@ -101,14 +101,14 @@ export default async function RegisterPage({ searchParams }: Props) {
                 required
                 minLength={8}
                 autoComplete="new-password"
-                className="w-full px-4 py-3 text-[15px] rounded-full bg-[#f2f2f7] outline-none focus:ring-2 focus:ring-black/10 transition placeholder-gray-400 text-gray-900"
+                className="w-full px-4 py-3 text-[15px] rounded-full bg-aq-canvas outline-none focus:ring-2 focus:ring-black/10 transition placeholder-gray-400 text-aq-ink"
               />
             </div>
 
             {/* Botón */}
             <button
               type="submit"
-              className="cursor-pointer w-full py-3 rounded-full text-white font-semibold text-[15px] bg-black active:scale-[0.97] transition"
+              className="cursor-pointer w-full py-3 rounded-full text-white font-semibold text-[15px] bg-aq-action active:scale-[0.97] transition"
             >
               Crear cuenta
             </button>
@@ -117,9 +117,9 @@ export default async function RegisterPage({ searchParams }: Props) {
         </div>
 
         {/* Footer */}
-        <p className="text-center text-sm text-gray-500 mt-6 flex items-center justify-center gap-1">
-          <ChevronLeft size={14} className="text-gray-400" />
-          <Link href="/auth/login" className="font-semibold text-black">
+        <p className="text-center text-sm text-aq-secondary mt-6 flex items-center justify-center gap-1">
+          <ChevronLeft size={14} className="text-aq-muted" />
+          <Link href="/auth/login" className="font-semibold text-aq-ink">
             Volver a iniciar sesión
           </Link>
         </p>

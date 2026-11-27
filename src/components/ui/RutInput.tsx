@@ -43,7 +43,7 @@ export default function RutInput({ name, required, defaultValue = '' }: RutInput
       inputMode="numeric"
       autoComplete="username"
       className={`w-full bg-transparent outline-none text-[15px] py-3 pr-16
-        placeholder:text-gray-400
+        placeholder:text-aq-muted
       `}
     />
 
@@ -59,8 +59,8 @@ export default function RutInput({ name, required, defaultValue = '' }: RutInput
         <span className={`absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold
           px-2.5 py-0.5 rounded-full pointer-events-none select-none
           ${status === 'valid'
-            ? 'bg-green-100 text-green-700'
-            : 'bg-red-100 text-red-600'}`}
+            ? 'bg-aq-green-soft text-aq-green'
+            : 'bg-aq-red-soft text-aq-red'}`}
         >
           {status === 'valid' ? '✓ OK' : <Xicon size={12} />}
         </span>

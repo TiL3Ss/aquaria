@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: Props) {
   
 
   return (
-    <div className="min-h-dvh flex items-center justify-center px-4 bg-[#f2f2f7]">
+    <div className="min-h-dvh flex items-center justify-center px-4 bg-aq-canvas">
 
       <div className="w-full max-w-md">
 
@@ -32,10 +32,10 @@ export default async function LoginPage({ searchParams }: Props) {
             />
           </div>
 
-          <h1 className="text-3xl font-semibold tracking-tight text-black">
+          <h1 className="text-3xl font-semibold tracking-tight text-aq-ink">
             Aquaria
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-aq-secondary mt-1">
             Sistema de bitácoras operativas
           </p>
         </div>
@@ -45,11 +45,11 @@ export default async function LoginPage({ searchParams }: Props) {
           <div className="mb-4 space-y-2">
             {params.error && (
               <div className="flex items-start gap-2 px-4 py-3 rounded-2xl 
-                bg-red-50/80 backdrop-blur-md border border-red-100 shadow-sm">
+                bg-aq-red-soft border border-red-100 shadow-sm">
                 
-                <AlertCircle size={16} className="text-red-500 mt-[2px]" />
+                <AlertCircle size={16} className="text-aq-red mt-[2px]" />
                 
-                <p className="text-[13px] text-red-600 leading-snug">
+                <p className="text-[13px] text-aq-red leading-snug">
                   {decodeURIComponent(params.error)}
                 </p>
               </div>
@@ -57,11 +57,11 @@ export default async function LoginPage({ searchParams }: Props) {
 
             {params.success && (
               <div className="flex items-start gap-2 px-4 py-3 rounded-2xl 
-                bg-gray-50/80 backdrop-blur-md border border-gray-200 shadow-sm">
+                bg-aq-raised border border-aq-line shadow-sm">
                 
-                <CheckCircle2 size={16} className="text-gray-900 mt-[2px]" />
+                <CheckCircle2 size={16} className="text-aq-ink mt-[2px]" />
                 
-                <p className="text-[13px] text-gray-800 leading-snug">
+                <p className="text-[13px] text-aq-ink leading-snug">
                   {decodeURIComponent(params.success)}
                 </p>
               </div>
@@ -70,24 +70,24 @@ export default async function LoginPage({ searchParams }: Props) {
         )}
 
         {/* Card */}
-        <div className="bg-white rounded-[32px] shadow-sm border border-gray-200">
+        <div className="bg-aq-surface rounded-[32px] shadow-sm border border-aq-line">
 
           <form action={login} className="p-6 space-y-5">
 
             {/* RUT */}
             <div>
-              <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 block">
+              <label className="text-xs font-semibold text-aq-muted uppercase tracking-wider mb-2 block">
                 RUT
               </label>
 
-              <div className="bg-[#f2f2f7] rounded-full px-4 focus-within:ring-2 focus-within:ring-black/10 transition">
+              <div className="bg-aq-canvas rounded-full px-4 focus-within:ring-2 focus-within:ring-black/10 transition">
                 <RutInput name="rut" required />
               </div>
             </div>
 
             {/* Password */}
             <div>
-              <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 block">
+              <label className="text-xs font-semibold text-aq-muted uppercase tracking-wider mb-2 block">
                 Contraseña
               </label>
 
@@ -97,14 +97,14 @@ export default async function LoginPage({ searchParams }: Props) {
                 placeholder="••••••••"
                 required
                 autoComplete="current-password"
-                className="w-full px-4 py-3 text-[15px] rounded-full bg-[#f2f2f7] outline-none focus:ring-2 focus:ring-black/10 transition"
+                className="w-full px-4 py-3 text-[15px] rounded-full bg-aq-canvas outline-none focus:ring-2 focus:ring-black/10 transition"
               />
             </div>
 
             {/* Botón */}
             <button
               type="submit"
-              className="cursor-pointer w-full py-3 rounded-full text-white font-semibold text-[15px] bg-black active:scale-[0.97] transition"
+              className="cursor-pointer w-full py-3 rounded-full text-white font-semibold text-[15px] bg-aq-action active:scale-[0.97] transition"
             >
               Ingresar
             </button>
@@ -114,8 +114,8 @@ export default async function LoginPage({ searchParams }: Props) {
         </div>
 
         {/* Footer */}
-        <p className="text-center text-sm text-gray-500 mt-6">
-          <Link href="/auth/forgot-password" className="text-black font-medium hover:underline">
+        <p className="text-center text-sm text-aq-secondary mt-6">
+          <Link href="/auth/forgot-password" className="text-aq-ink font-medium hover:underline">
             ¿Olvidaste tu contraseña?
           </Link>
         </p>
