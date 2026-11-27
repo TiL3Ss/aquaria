@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 export async function proxy(request: NextRequest) {
   if (usesTursoAuth()) {
     const pathname = request.nextUrl.pathname
-    if (pathname === '/') return NextResponse.next({ request })
+    if (pathname === '/' || /^\/api\/auth\/(?:verify-email|reset-password\/[A-Za-z0-9_-]+)$/.test(pathname)) return NextResponse.next({ request })
     const session = await getAuth().api.getSession({
       headers: request.headers,
       query: { disableRefresh: true },
@@ -16,7 +16,7 @@ export async function proxy(request: NextRequest) {
     if (!session && pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
     }
-    if (Boolean(session) === isAuthPage) {
+    if (Boolean(session) === isAuthPage && pathname !== '/auth/reset-password') {
       const url = request.nextUrl.clone()
       url.pathname = session ? '/dashboard' : '/auth/login'
       url.search = ''

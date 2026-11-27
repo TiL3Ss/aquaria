@@ -6,7 +6,7 @@ import libro from "@/IMG/librob.png"
 import { AlertCircle } from 'lucide-react'
 
 interface Props {
-  searchParams: Promise<{ error?: string }>
+  searchParams: Promise<{ error?: string; token?: string }>
 }
 
 export default async function ResetPasswordPage({ searchParams }: Props) {
@@ -29,13 +29,14 @@ export default async function ResetPasswordPage({ searchParams }: Props) {
         {params.error && (
           <div className="mb-4 flex items-start gap-2 px-4 py-3 rounded-2xl bg-red-50/80 backdrop-blur-md border border-red-100 shadow-sm">
             <AlertCircle size={16} className="text-red-500 mt-[2px]" />
-            <p className="text-[13px] text-red-600 leading-snug">{decodeURIComponent(params.error)}</p>
+            <p className="text-[13px] text-red-600 leading-snug">{params.error === 'INVALID_TOKEN' ? 'El enlace expiró. Solicita uno nuevo.' : params.error}</p>
           </div>
         )}
 
         {/* Card */}
         <div className="bg-white rounded-[32px] shadow-sm border border-gray-200">
           <form action={resetPassword} className="p-6 space-y-5">
+            {params.token && <input type="hidden" name="token" value={params.token} />}
 
             <div>
               <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 block">

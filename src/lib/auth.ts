@@ -50,6 +50,7 @@ function configureAuth() {
     },
     emailVerification: {
       sendOnSignUp: true,
+      sendOnSignIn: true,
       sendVerificationEmail: ({ user, url }) =>
         sendEmail(user.email, 'Confirma tu correo en Aquaria', 'Abre este enlace para confirmar tu correo.', url),
     },

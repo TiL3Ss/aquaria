@@ -2,7 +2,7 @@ import { parseSetCookieHeader, toCookieOptions } from 'better-auth/cookies'
 import { cookies, headers } from 'next/headers'
 import { getAuth } from '@/lib/auth'
 
-export async function runAuthAction(path: 'sign-in/username' | 'sign-out', body: Record<string, string>) {
+export async function runAuthAction(path: 'sign-in/username' | 'sign-out' | 'sign-up/email' | 'request-password-reset' | 'reset-password', body: Record<string, string>) {
   const base = process.env.BETTER_AUTH_URL
   if (!base) throw new Error('Falta BETTER_AUTH_URL')
   const requestHeaders = new Headers(await headers())

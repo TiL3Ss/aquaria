@@ -8,6 +8,11 @@ import { createClient } from '@/utils/supabase/server'
 import { runAuthAction } from '@/lib/auth-action'
 import { usesTurso } from '@/db/queries'
 import { usesTursoAuth } from '@/db/app-client'
+import { eq } from 'drizzle-orm'
+import { getDb } from '@/db'
+import { profiles } from '../../../turso-fase1/src/db/schema'
+import { user as authUser } from '../../../turso-fase1/src/db/auth-schema'
+import { canRegister, grantRegistrationAccess, matchesSecret } from '@/lib/register-access'
 import { cleanRut, validateRut } from '@/lib/rut'
 
 
@@ -21,9 +26,21 @@ export async function login(formData: FormData) {
   }
 
   if (usesTursoAuth()) {
-    const response = await runAuthAction('sign-in/username', { username: cleanedRut.toLowerCase(), password })
+    const response = await runAuthAction('sign-in/username', { username: cleanedRut.toLowerCase(), password, callbackURL: '/auth/login?success=Correo+confirmado' })
     if (response.status === 429) redirect('/auth/login?error=Demasiados+intentos.+Intenta+más+tarde.')
+    if (response.status === 403) redirect('/auth/login?error=Revisa+tu+correo+para+confirmar+la+cuenta')
     if (!response.ok) redirect('/auth/login?error=RUT+o+contraseña+incorrectos')
+    const result: { user: { id: string; email: string; name: string } } = await response.json()
+    const db = getDb()
+    try {
+      await db.insert(profiles).values({
+        id: result.user.id, email: result.user.email, full_name: result.user.name, rut: cleanedRut,
+      }).onConflictDoNothing({ target: profiles.id })
+    } catch (error) {
+      console.error('No se pudo preparar el perfil de Aquaria', error)
+      await runAuthAction('sign-out', {})
+      redirect('/auth/login?error=No+se+pudo+preparar+el+perfil')
+    }
     revalidatePath('/', 'layout')
     redirect('/dashboard')
   }
@@ -50,13 +67,10 @@ export async function login(formData: FormData) {
 }
 
 export async function register(formData: FormData) {
-  if (usesTurso()) redirect('/auth/login?error=El+registro+está+temporalmente+deshabilitado')
-  const supabase = await createClient()
-
   const fullName = (formData.get('full_name') as string)?.trim()
-  const rut = formData.get('rut') as string
+  const rut = String(formData.get('rut') ?? '')
   const email = (formData.get('email') as string)?.trim()
-  const password = formData.get('password') as string
+  const password = String(formData.get('password') ?? '')
   const cleanedRut = cleanRut(rut)
 
   if (!validateRut(cleanedRut)) redirect('/auth/register?error=RUT+inválido')
@@ -64,6 +78,18 @@ export async function register(formData: FormData) {
   if (!email || !email.includes('@')) redirect('/auth/register?error=Correo+inválido')
   if (password.length < 8) redirect('/auth/register?error=Contraseña+mínimo+8+caracteres')
 
+  if (usesTurso()) {
+    if (!usesTursoAuth() || !(await canRegister())) redirect('/auth/register?error=Ingresa+el+código+de+acceso')
+    const response = await runAuthAction('sign-up/email', {
+      name: fullName, email, password, username: cleanedRut.toLowerCase(), displayUsername: cleanedRut,
+      callbackURL: '/auth/login?success=Correo+confirmado',
+    })
+    if (response.status === 429) redirect('/auth/register?error=Demasiados+intentos.+Intenta+más+tarde.')
+    if (!response.ok) redirect('/auth/register?error=No+se+pudo+crear+la+cuenta.+Revisa+los+datos+ingresados.')
+    redirect('/auth/login?success=Revisa+tu+correo+para+confirmar+la+cuenta')
+  }
+
+  const supabase = await createClient()
   const { data: existing } = await supabase
     .from('profiles')
     .select('id')
@@ -101,24 +127,34 @@ export async function verifyAccessCode(code: string): Promise<{ ok: boolean }> {
     console.error('[verifyAccessCode] REGISTER_ACCESS_CODE no está definido en .env')
     return { ok: false }
   }
-  // Comparación sin timing attack
-  const clean = code.replace(/\D/g, '')
-  return { ok: clean === expected }
+  const ok = typeof code === 'string' && matchesSecret(code, expected)
+  if (ok && usesTursoAuth()) await grantRegistrationAccess()
+  return { ok }
 }
 
 // Reset password flow
 
 export async function forgotPassword(formData: FormData) {
-  if (usesTursoAuth()) redirect('/auth/login?error=La+recuperación+de+contraseñas+está+temporalmente+deshabilitada')
-  const supabase = await createClient()
-
-  const rut = formData.get('rut') as string
+  const rut = String(formData.get('rut') ?? '')
   const cleanedRut = cleanRut(rut)
 
   if (!validateRut(cleanedRut)) {
     redirect('/auth/forgot-password?error=RUT+inválido')
   }
 
+  if (usesTursoAuth()) {
+    const [registered] = await getDb().select({ email: authUser.email })
+      .from(authUser).where(eq(authUser.username, cleanedRut.toLowerCase())).limit(1)
+    if (registered) {
+      const response = await runAuthAction('request-password-reset', {
+        email: registered.email, redirectTo: '/auth/reset-password',
+      })
+      if (response.status === 429) redirect('/auth/forgot-password?error=Demasiados+intentos.+Intenta+más+tarde.')
+    }
+    redirect('/auth/forgot-password?success=Si+el+RUT+está+registrado,+recibirás+un+enlace')
+  }
+
+  const supabase = await createClient()
   const { data: email } = await supabase
     .rpc('get_email_by_rut', { p_rut: cleanedRut })
 
@@ -138,20 +174,27 @@ export async function forgotPassword(formData: FormData) {
 }
 
 export async function resetPassword(formData: FormData) {
-  if (usesTursoAuth()) redirect('/auth/login?error=La+recuperación+de+contraseñas+está+temporalmente+deshabilitada')
-  const supabase = await createClient()
-
-  const password = formData.get('password') as string
-  const confirm = formData.get('confirm') as string
+  const password = String(formData.get('password') ?? '')
+  const confirm = String(formData.get('confirm') ?? '')
+  const token = String(formData.get('token') ?? '')
+  const retry = usesTursoAuth() && token ? 'token=' + encodeURIComponent(token) + '&' : ''
 
   if (password.length < 8) {
-    redirect('/auth/reset-password?error=Contraseña+mínimo+8+caracteres')
+    redirect('/auth/reset-password?' + retry + 'error=Contraseña+mínimo+8+caracteres')
   }
 
   if (password !== confirm) {
-    redirect('/auth/reset-password?error=Las+contraseñas+no+coinciden')
+    redirect('/auth/reset-password?' + retry + 'error=Las+contraseñas+no+coinciden')
   }
 
+  if (usesTursoAuth()) {
+    if (!token) redirect('/auth/forgot-password?error=Solicita+un+nuevo+enlace')
+    const response = await runAuthAction('reset-password', { token, newPassword: password })
+    if (!response.ok) redirect('/auth/forgot-password?error=El+enlace+no+es+válido+o+ha+expirado')
+    redirect('/auth/login?success=Contraseña+actualizada+exitosamente')
+  }
+
+  const supabase = await createClient()
   const { error } = await supabase.auth.updateUser({ password })
 
   if (error) {
