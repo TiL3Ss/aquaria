@@ -436,7 +436,7 @@ export default function DashboardClient({ profile, dbModules }: Props) {
                   className="w-8 h-8 rounded-full bg-aq-raised flex items-center justify-center active:bg-aq-line transition-colors">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
                 </button>
-                <span className="text-[17px] font-bold text-aq-ink tabular-nums w-10 text-center">{year}</span>
+                <span className="text-[17px] font-bold text-aq-ink tabular-nums min-w-[4ch] whitespace-nowrap text-center">{year}</span>
                 <button type="button" aria-label="Año siguiente" onClick={() => { setYear(y => Math.min(today.getFullYear() + 1, y + 1)); setSelectedDay(null) }}
                   className="w-8 h-8 rounded-full bg-aq-raised flex items-center justify-center active:bg-aq-line transition-colors">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>
