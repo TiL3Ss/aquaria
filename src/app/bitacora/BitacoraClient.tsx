@@ -1288,8 +1288,8 @@ export default function BitacoraClient({
                   />
                 </Field>
               </div>
-              <div className="overflow-x-auto -mx-4 px-4 scrollbar-none">
-                <table className="border-collapse w-full">
+              <div className="aq-log-readings">
+                <table className="aq-compact-readings border-collapse w-full">
                      <thead>
                     <tr>
                       <th className="text-left text-[11px] font-bold text-aq-muted uppercase tracking-wide pb-2 pr-3 sticky left-0 bg-aq-surface z-10 w-12">ID</th>
@@ -1384,8 +1384,8 @@ export default function BitacoraClient({
               </div>
 
               {/* Tabla de TKs */}
-              <div className="overflow-x-auto -mx-4 px-4 scrollbar-none">
-                <table className="border-collapse" style={{ minWidth: '560px' }}>
+              <div className="aq-log-readings">
+                <table className="aq-fry-readings border-collapse w-full">
                   <thead>
                     <tr className="border-b border-aq-line">
                       <th className="text-left text-[10px] font-bold text-aq-muted uppercase pb-2 pr-2 sticky left-0 bg-aq-surface z-10 w-14">TK</th>
@@ -1406,8 +1406,8 @@ export default function BitacoraClient({
                         <tr key={id} className="border-b border-aq-line">
                           <td className="pr-2 py-1.5 font-bold text-[12px] text-aq-blue sticky left-0 bg-aq-surface whitespace-nowrap">{id}</td>
                           {/* O₂ Sat% */}
-                          <td className="px-1 py-1">
-                            <input type="number" step="0.01"
+                          <td className="px-1 py-1" data-label="Saturación (%)">
+                            <input aria-label="Saturación (%)" type="number" step="0.01"
                               value={cell.o2_saturation ?? ''}
                               onChange={e => setTank(currentSlot, id, 'o2_saturation', e.target.value)}
                               readOnly={!isEditing} placeholder="—"
@@ -1415,8 +1415,8 @@ export default function BitacoraClient({
                             />
                           </td>
                           {/* O₂ Mg/L */}
-                          <td className="px-1 py-1">
-                            <input type="number" step="0.01"
+                          <td className="px-1 py-1" data-label="Oxígeno (mg/L)">
+                            <input aria-label="Oxígeno (mg/L)" type="number" step="0.01"
                               value={cell.dissolved_o2 ?? ''}
                               onChange={e => setTank(currentSlot, id, 'dissolved_o2', e.target.value)}
                               readOnly={!isEditing} placeholder="—"
@@ -1424,8 +1424,8 @@ export default function BitacoraClient({
                             />
                           </td>
                           {/* Ingreso m³/h */}
-                          <td className="px-1 py-1">
-                            <input type="number" step="0.001"
+                          <td className="px-1 py-1" data-label="Ingreso (m³/h)">
+                            <input aria-label="Ingreso (m³/h)" type="number" step="0.001"
                               value={cell.tank_intake_m3h ?? ''}
                               onChange={e => setTank(currentSlot, id, 'tank_intake_m3h', e.target.value)}
                               readOnly={!isEditing} placeholder="—"
@@ -1433,8 +1433,8 @@ export default function BitacoraClient({
                             />
                           </td>
                           {/* Base ml */}
-                          <td className="px-1 py-1">
-                            <input type="number" step="1" max="99"
+                          <td className="px-1 py-1" data-label="Base (ml)">
+                            <input aria-label="Base (ml)" type="number" step="1" max="99"
                               value={cell.base_ml ?? ''}
                               onChange={e => setTank(currentSlot, id, 'base_ml', e.target.value)}
                               readOnly={!isEditing} placeholder="—"
@@ -1442,8 +1442,8 @@ export default function BitacoraClient({
                             />
                           </td>
                           {/* Dosis ml */}
-                          <td className="px-1 py-1">
-                            <input type="number" step="1" min="0" max="99"
+                          <td className="px-1 py-1" data-label="Dosis (ml)">
+                            <input aria-label="Dosis (ml)" type="number" step="1" min="0" max="99"
                               value={cell.dose_ml ?? ''}
                               onChange={e => setTank(currentSlot, id, 'dose_ml', e.target.value)}
                               readOnly={!isEditing} placeholder="—"
@@ -1451,8 +1451,8 @@ export default function BitacoraClient({
                             />
                           </td>
                           {/* Comportamiento */}
-                          <td className="px-1 py-1">
-                            <select
+                          <td className="px-1 py-1" data-label="Comportamiento">
+                            <select aria-label="Comportamiento"
                               value={cell.fish_behavior ?? ''}
                               onChange={e => setTank(currentSlot, id, 'fish_behavior', e.target.value)}
                               disabled={!isEditing}
@@ -1465,8 +1465,8 @@ export default function BitacoraClient({
                             </select>
                           </td>
                           {/* Pérdida alimento */}
-                          <td className="px-1 py-1">
-                            <select
+                          <td className="px-1 py-1" data-label="Pérdida de alimento">
+                            <select aria-label="Pérdida de alimento"
                               value={cell.feed_loss ?? ''}
                               onChange={e => setTank(currentSlot, id, 'feed_loss', e.target.value)}
                               disabled={!isEditing}
@@ -1478,8 +1478,8 @@ export default function BitacoraClient({
                               ))}
                             </select>
                           </td>
-                          <td className="px-1 py-1">
-                            <select
+                          <td className="px-1 py-1" data-label="Baliza">
+                            <select aria-label="Baliza"
                               value={cell.beacon_status ?? ''}
                               onChange={e => setTank(currentSlot, id, 'beacon_status', e.target.value as 'on' | 'off' | '')}
                               disabled={!isEditing}

@@ -627,7 +627,7 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
         <div id="sample-tanks" tabIndex={-1} className="aq-anchor space-y-3">
         {/* ── 2. Navegación de estanques ── */}
         {config.cantidad_estanques > 1 && (
-          <div className="flex gap-2 overflow-x-auto scrollbar-none pb-0.5">
+          <div className="flex flex-wrap gap-2 pb-0.5">
             {estanques.map((e, i) => (
               <button key={i} onClick={() => setActiveEstanque(i)}
                 className={`flex-shrink-0 px-4 py-2 rounded-2xl text-[12px] font-bold transition-all active:scale-95
@@ -695,8 +695,8 @@ export default function Muestreo({ moduleName, moduleSlug, date, userName, onClo
             </span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="border-collapse w-full" style={{ minWidth: config.con_operculos ? '360px' : '220px' }}>
+          <div>
+            <table className="aq-fish-readings border-collapse w-full">
               <thead>
                 <tr className="border-b border-aq-line bg-aq-raised">
                   <th className="sticky left-0 bg-aq-raised z-10 px-3 py-2 text-[10px] font-bold text-aq-muted uppercase tracking-wider text-center w-10">N°</th>

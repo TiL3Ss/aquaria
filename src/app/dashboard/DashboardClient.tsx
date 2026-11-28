@@ -2,7 +2,7 @@
 
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { Shift, Profile } from '@/types'
 import { SHIFT_LABELS, SHIFT_TIMES } from '@/types'
@@ -75,7 +75,6 @@ export default function DashboardClient({ profile, dbModules }: Props) {
   const [loadedMonth, setLoadedMonth] = useState<string | null>(null)
   const [calendarError, setCalendarError] = useState<string | null>(null)
   const [calendarAttempt, setCalendarAttempt] = useState(0)
-  const monthRail = useRef<HTMLDivElement>(null)
   const monthKey = `${selectedModule.slug}:${year}:${month}:${calendarAttempt}`
   const loadingLogs = loadedMonth !== monthKey && calendarError !== monthKey
   const [clock,          setClock]          = useState('')
@@ -119,17 +118,6 @@ export default function DashboardClient({ profile, dbModules }: Props) {
       })
     return () => { current = false }
   }, [selectedModule.slug, year, month, showPicker, monthKey])
-
-  useEffect(() => {
-    const rail = monthRail.current
-    const active = rail?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
-    if (!rail || !active || rail.scrollWidth <= rail.clientWidth) return
-    rail.scrollTo({
-      left: rail.scrollLeft + active.getBoundingClientRect().left - rail.getBoundingClientRect().left
-        - (rail.clientWidth - active.offsetWidth) / 2,
-      behavior: 'instant',
-    })
-  }, [month, showPicker, selectedDay])
 
   /* ── Calendar helpers ─── */
   const daysInMonth    = new Date(year, month + 1, 0).getDate()
@@ -380,7 +368,11 @@ export default function DashboardClient({ profile, dbModules }: Props) {
                 </div>
               </div>
 
-              <div ref={monthRail} className="aq-month-rail" aria-label="Meses">
+              <select className="aq-month-select" aria-label="Mes" value={month}
+                onChange={event => { setMonth(Number(event.target.value)); setSelectedDay(null) }}>
+                {MONTHS.map((label, index) => <option key={label} value={index}>{label}</option>)}
+              </select>
+              <div className="aq-month-rail" aria-label="Meses">
                 {MONTHS_SHORT.map((label, index) => (
                   <button key={label} type="button" aria-pressed={month === index} aria-label={MONTHS[index]}
                     onClick={() => { setMonth(index); setSelectedDay(null) }}>
