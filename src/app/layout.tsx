@@ -36,7 +36,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: "try{const t=localStorage.getItem('aquaria-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}" }} />
         {/* Apple PWA */}
         <meta name="mobile-web-app-capable" content="yes" />
-        <link rel="apple-touch-icon" href="/icon-192.png" />
       </head>
       <body className="h-full bg-aq-canvas font-sans antialiased">
         {children}
