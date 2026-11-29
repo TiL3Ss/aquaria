@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   icons: {
     icon: '/favicon.ico',
     shortcut: '/favicon.ico',
-    apple: '/icon.png',
+    apple: '/icon-192.png',
   },
   manifest: '/manifest.json',
   appleWebApp: {
