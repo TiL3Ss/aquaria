@@ -1,11 +1,11 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { List } from 'lucide-react'
 
 export type SectionLink = { id: string; label: string }
 
-export default function SectionShortcuts({ sections }: { sections: SectionLink[] }) {
+export default function SectionShortcuts({ sections, summary }: { sections: SectionLink[]; summary?: ReactNode }) {
   const id = useId()
   const [open, setOpen] = useState(false)
 
@@ -31,6 +31,7 @@ export default function SectionShortcuts({ sections }: { sections: SectionLink[]
           <button key={section.id} type="button" onClick={() => jump(section.id)}>{section.label}</button>
         ))}
       </nav>
+      {summary && <div className="aq-section-summary">{summary}</div>}
     </aside>
   )
 }

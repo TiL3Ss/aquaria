@@ -16,7 +16,7 @@ import {
   isHAT, isFF, isFRY, isFRY1, isFRY2,
 } from '@/types'
 import {
-  updateLog, deleteLog, createLog,
+  updateLog, deleteLog, createLog, getLog,
   addChecklistConfigItem, updateChecklistConfigItem,
   toggleChecklistConfigItem, deleteChecklistConfigItem, reorderChecklistConfig,
 } from '@/app/dashboard/actions'
@@ -27,12 +27,15 @@ import ContentSkeleton from '@/components/ui/ContentSkeleton'
 import SectionShortcuts from '@/components/ui/SectionShortcuts'
 import AlimentacionFF     from '@/components/AlimentacionFF'
 import { getFeedingPlan } from '@/app/dashboard/alimentacion-actions'
+import ShiftHandoffs from './ShiftHandoffs'
+import type { loadHandoffs } from './handoff-actions'
 import type { FfFeedingPlanFull } from '@/types/index'
 
 
 /* ── Types ─────────────────────────────────────────── */
 interface Props {
   logFull:         LogFull | null
+  handoffs: Awaited<ReturnType<typeof loadHandoffs>>
   module:          string
   date:            string
   shift:           Shift
@@ -130,7 +133,7 @@ function hasAnyValue(entry: Record<string, unknown>, keys: string[]): boolean {
 
 /* ── Component ─────────────────────────────────────── */
 export default function BitacoraClient({
-  logFull, module, date, shift, mode, operatorName, checklistConfig: initialConfig,
+  logFull, handoffs, module, date, shift, mode, operatorName, checklistConfig: initialConfig,
   currentUserId, historyRecord,
 }: Props) {
   const router      = useRouter()
@@ -160,6 +163,8 @@ export default function BitacoraClient({
   /* ── Alimentación FF state ─── */
   const [showAlimentacion, setShowAlimentacion] = useState(false)
   const [feedingPlan, setFeedingPlan] = useState<FfFeedingPlanFull | null>(null)
+  const [feedingContext, setFeedingContext] = useState<{ date: string; logId: string } | null>(null)
+  const [feedingDateError, setFeedingDateError] = useState<string | null>(null)
   const [loadingPlan, setLoadingPlan] = useState(false)
   const [planError, setPlanError] = useState(false)
 
@@ -285,15 +290,23 @@ export default function BitacoraClient({
     }
   }
 
-  async function handleOpenAlimentacion() {
-    if (!log) return
+  async function handleOpenAlimentacion(targetDate = date) {
+    if (loadingPlan || !/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) return
     setLoadingPlan(true)
     setPlanError(false)
+    setFeedingDateError(null)
     try {
-      setFeedingPlan(await getFeedingPlan(log.id))
+      const targetLog = targetDate === date ? log : (await getLog(module, targetDate, 'noche'))?.log
+      if (!targetLog) {
+        setFeedingDateError('No hay bitácora nocturna de FF para esa fecha.')
+        return
+      }
+      setFeedingPlan(await getFeedingPlan(targetLog.id))
+      setFeedingContext({ date: targetDate, logId: targetLog.id })
       setShowAlimentacion(true)
     } catch {
-      setPlanError(true)
+      if (showAlimentacion) setFeedingDateError('No se pudo cargar el plan para esa fecha.')
+      else setPlanError(true)
     } finally {
       setLoadingPlan(false)
     }
@@ -711,6 +724,14 @@ export default function BitacoraClient({
   async function handleSave() {
     if (!formRef.current)    return
     if (isSavingRef.current) return
+    const invalid = Array.from(formRef.current.elements).find(
+      field => field instanceof HTMLInputElement && field.validity.badInput,
+    )
+    if (invalid instanceof HTMLInputElement) {
+      invalid.reportValidity()
+      invalid.focus()
+      return
+    }
     persistDraft()
     isSavingRef.current = true
     setSaving(true)
@@ -847,6 +868,9 @@ export default function BitacoraClient({
         </div>
 
         <div className="flex items-center gap-1.5 min-w-0">
+          {isEditing && (saving || draftStatus === 'saved') && (
+            <span role="status" className="text-xs text-aq-secondary">{saving ? 'Guardando…' : 'Borrador'}</span>
+          )}
           {saveOk && !isEditing && (
             <span className="text-[12px] text-aq-green font-semibold animate-fade-in shrink-0">✓</span>
           )}
@@ -904,7 +928,13 @@ export default function BitacoraClient({
 
       {/* ══ CONTENT ══ */}
       <main className="aq-wide aq-form-shell">
-        <SectionShortcuts sections={[
+        <SectionShortcuts summary={
+          <div className="aq-panel space-y-1 text-sm">
+            <p className="font-semibold">{module.toUpperCase()} · {SHIFT_LABELS[shift]}</p>
+            <p className="text-aq-secondary">{dateLabel}</p>
+            <p className="text-aq-secondary">{checked.size} tareas registradas</p>
+          </div>
+        } sections={[
           { id: 'log-meta', label: 'Metadatos' },
           { id: 'log-checks', label: 'Checklist' },
           { id: 'log-params', label: 'Parámetros' },
@@ -954,7 +984,7 @@ export default function BitacoraClient({
         )}
 
         {isFF(module) && shift === 'noche' && log && !isEditing && (
-          <button type="button" className="aq-control" disabled={loadingPlan} onClick={handleOpenAlimentacion}>
+          <button type="button" className="aq-control" disabled={loadingPlan} onClick={() => handleOpenAlimentacion()}>
             {loadingPlan ? 'Cargando…' : 'Plan de alimentación'}
           </button>
         )}
@@ -962,6 +992,8 @@ export default function BitacoraClient({
         {loadingPlan && <ContentSkeleton label="Cargando plan de alimentación…" cards={1} />}
         {planError && <p className="text-aq-red" role="alert">No se pudo cargar el plan de alimentación. Intenta de nuevo.</p>}
 
+        <ShiftHandoffs handoffs={handoffs} module={module} logId={log?.id}
+          canPublish={isOwner && !isEditing && Boolean(log?.notes?.trim())} />
         {saveError && <p role="alert" className="text-aq-red">{saveError}</p>}
         {isEditing && (
           <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -1908,12 +1940,16 @@ export default function BitacoraClient({
         </div>
       )}
 
-       {showAlimentacion && isFF(module) && shift === 'noche' && log && (
+       {showAlimentacion && feedingContext && (
        <div className="fixed inset-0 z-50 bg-aq-canvas flex flex-col animate-slide-up">
          <AlimentacionFF
-           logId={log.id}
+           key={feedingContext.logId}
+           logId={feedingContext.logId}
            initialData={feedingPlan}
-           date={date}
+           date={feedingContext.date}
+           onDateChange={handleOpenAlimentacion}
+           dateLoading={loadingPlan}
+           dateError={feedingDateError}
            onClose={() => setShowAlimentacion(false)}
          />
        </div>

@@ -431,3 +431,23 @@ export const bodega_history = sqliteTable('bodega_history', {
   user_name: text('user_name').notNull(),
   created_at: createdAt(),
 })
+
+export const shift_handoffs = sqliteTable('shift_handoffs', {
+  id: pk(),
+  log_id: text('log_id').notNull().unique().references(() => logs.id, { onDelete: 'cascade' }),
+  module_id: text('module_id').notNull().references(() => modules.id),
+  source_date: text('source_date').notNull(),
+  source_shift: text('source_shift').notNull(),
+  note: text('note').notNull(),
+  resolved_at: text('resolved_at'),
+  resolved_by: text('resolved_by').references(() => profiles.id),
+  resolved_by_name: text('resolved_by_name'),
+}, table => [index('shift_handoffs_module_date_idx').on(table.module_id, table.source_date)])
+
+export const bodega_stock_minimums = sqliteTable('bodega_stock_minimums', {
+  id: pk(),
+  nombre: text('nombre').notNull(),
+  calibre: text('calibre').notNull(),
+  medicado: integer('medicado', { mode: 'boolean' }).notNull(),
+  minimum: integer('minimum').notNull(),
+}, table => [uniqueIndex('bodega_stock_minimums_product_idx').on(table.nombre, table.calibre, table.medicado)])

@@ -247,6 +247,7 @@ body { background: var(--aq-canvas); color: var(--aq-ink); }
 .aq-form-content { min-width: 0; }
 .aq-form-grid, .aq-sampling-grid { display: grid; gap: 12px; align-items: start; grid-template-columns: minmax(0, 1fr); }
 .aq-anchor { scroll-margin-top: 75px; min-width: 0; }
+.aq-section-summary { display: none; }
 .aq-shortcuts { position: fixed; z-index: 35; right: max(12px, env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); }
 .aq-shortcut-toggle, .aq-theme-toggle { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--aq-surface); color: var(--aq-ink); border: 1px solid var(--aq-line); border-radius: 14px; padding-inline: 12px; font-size: .82rem; font-weight: 650; box-shadow: 0 2px 10px #0002; }
 .aq-shortcut-list { display: none; position: absolute; bottom: 50px; right: 0; background: var(--aq-surface); border: 1px solid var(--aq-line); border-radius: 16px; padding: 8px; width: min(220px, calc(100vw - 24px)); max-height: 60dvh; overflow-y: auto; }
@@ -269,6 +270,7 @@ body { background: var(--aq-canvas); color: var(--aq-ink); }
   .aq-dashboard { grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 24px; }
   .aq-calendar[data-has-day='true'], .aq-day-empty { display: block; }
   .aq-form-shell { display: grid; grid-template-columns: minmax(150px, 195px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .aq-section-summary { display: block; margin-top: 12px; }
   .aq-shortcuts { position: sticky; top: 72px; right: auto; bottom: auto; align-self: start; }
   .aq-shortcut-toggle { display: none; }
   .aq-shortcut-list { display: grid; position: static; width: 100%; }

@@ -3,6 +3,7 @@
 import { redirect }     from 'next/navigation'
 import { createClient } from '@/db/app-client'
 import { getLog, getChecklistConfig } from '@/app/dashboard/actions'
+import { loadHandoffs } from './handoff-actions'
 import BitacoraClient   from './BitacoraClient'
 import type { Shift }   from '@/types'
 
@@ -26,21 +27,23 @@ export default async function BitacoraPage({ searchParams }: Props) {
   const { data: profile } = await supabase
     .from('profiles').select('full_name').eq('id', user.id).single()
 
-  const module = params.module ?? 'hat'
+  const moduleSlug = params.module ?? 'hat'
   const date   = params.date   ?? new Date().toISOString().split('T')[0]
   const shift  = (params.shift ?? 'dia') as Shift
   const mode   = (params.mode  ?? 'view') as 'view' | 'create'
 
-  const [logFull, checklistConfig] = await Promise.all([
-    mode !== 'create' ? getLog(module, date, shift) : null,
-    getChecklistConfig(module),
+  const [logFull, checklistConfig, handoffs] = await Promise.all([
+    mode !== 'create' ? getLog(moduleSlug, date, shift) : null,
+    getChecklistConfig(moduleSlug),
+    loadHandoffs(moduleSlug, date, shift),
   ])
 
   return (
     <BitacoraClient
-      key={JSON.stringify([user.id, module, date, shift, mode])}
+      key={JSON.stringify([user.id, moduleSlug, date, shift, mode])}
       logFull={logFull}
-      module={module}
+      handoffs={handoffs}
+      module={moduleSlug}
       date={date}
       shift={shift}
       mode={mode}

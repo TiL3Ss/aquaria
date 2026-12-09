@@ -94,6 +94,8 @@ class Query implements PromiseLike<Result<Row[]>> {
   gte(column: string, value: unknown) { return this.compare(column, '>=', value) }
   lte(column: string, value: unknown) { return this.compare(column, '<=', value) }
 
+  is(column: string, value: null) { return this.compare(column, 'IS', value) }
+
   in(column: string, values: unknown[]) {
     this.conditions.push(values.length ? `${this.column(column)} IN (${values.map(() => '?').join(', ')})` : '0')
     this.args.push(...values.map(value => this.encode(column, value)))

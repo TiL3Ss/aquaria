@@ -2,6 +2,8 @@
 'use client'
 
 import { useState, useRef, useEffect, useMemo } from 'react'
+import StockMinimums from './StockMinimums'
+import type { StockMinimum } from './actions'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import libro from '@/IMG/librob.png'
@@ -21,6 +23,7 @@ import {toRoman} from './utils'
 interface DbModule { id: string; name: string; slug: string }
 
 interface Props {
+  initialStockMinimums: StockMinimum[] | null
   profile:           { id: string; full_name: string; role: string }
   initialConfig:     BodegaConfig | null
   initialCargoTypes: CargoType[]
@@ -57,7 +60,7 @@ function getCellFontSize(totalFranjas: number): string {
 const COL_LABELS = ['A','B','C','D','E','F','G','H','I','J']
 function getSectionLabel(col: number, row: number) { return `${COL_LABELS[col]}${row + 1}` }
 
-const ACTION_LABELS: Record<string, string> = { create:'Creado', update:'Modificado', delete:'Eliminado' }
+const ACTION_LABELS: Record<string, string> = { create:'Entrada', update:'Modificación', delete:'Salida' }
 const ACTION_COLORS: Record<string, string> = {
   create:'bg-aq-green-soft text-aq-green',
   update:'bg-aq-blue-soft text-aq-blue',
@@ -75,7 +78,7 @@ function emptyForm() {
    COMPONENT
 ══════════════════════════════════════════════════════════════ */
 export default function BodegaClient({
-  profile, initialConfig, initialCargoTypes, initialProducts, initialHistory, dbModules = [],
+  profile, initialConfig, initialCargoTypes, initialProducts, initialHistory, initialStockMinimums, dbModules = [],
 }: Props) {
   const router = useRouter()
 
@@ -501,6 +504,7 @@ export default function BodegaClient({
       {/* ══ MAIN VIEW ══ */}
       {view === 'main' && (
         <main className="aq-wide aq-stock space-y-3">
+          <StockMinimums products={products} initial={initialStockMinimums} />
 
           {/* ── Buscador ── */}
           <div className="bg-aq-surface rounded-2xl card-shadow px-4 py-3 space-y-2">
@@ -908,9 +912,12 @@ export default function BodegaClient({
                       <p className="text-[11px] text-aq-muted mt-0.5">
                         {h.user_name} · {new Date(h.created_at).toLocaleString('es-CL', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })}
                       </p>
+                      <p className="mt-1 text-xs text-aq-secondary">
+                        Saldo (registros): {typeof h.changes?.saldo_registros?.to === 'number' ? h.changes.saldo_registros.to : 'Sin dato'}
+                      </p>
                       {h.changes && Object.keys(h.changes).length > 0 && (
                         <div className="mt-1 space-y-0.5">
-                          {Object.entries(h.changes).map(([field, { from, to }]) => (
+                          {Object.entries(h.changes).filter(([field]) => field !== 'saldo_registros').map(([field, { from, to }]) => (
                             <p key={field} className="text-[10px] text-aq-muted">
                               <span className="font-semibold">{field}:</span>{' '}
                               <span className="line-through text-aq-red">{String(from)}</span>{' → '}

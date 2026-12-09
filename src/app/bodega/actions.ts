@@ -62,6 +62,46 @@ async function getCurrentUser() {
 
 /* ── Config ─────────────────────────────────────────────────── */
 
+export interface StockMinimum {
+  nombre: string
+  calibre: string
+  medicado: boolean
+  minimum: number
+}
+
+export async function getStockMinimums(): Promise<StockMinimum[] | null> {
+  const client = await createClient()
+  const { data: { user } } = await client.auth.getUser()
+  if (!user) return null
+  const { data, error } = await client.from('bodega_stock_minimums').select('nombre, calibre, medicado, minimum')
+  return error ? null : data as StockMinimum[]
+}
+
+export async function saveStockMinimum(input: StockMinimum) {
+  const client = await createClient()
+  const user = await getCurrentUser()
+  if (!user) return { error: 'No autenticado.' }
+  if (!input.nombre.trim() || !input.calibre.trim() ||
+      !Number.isInteger(input.minimum) || input.minimum < 0 || input.minimum > 10000) {
+    return { error: 'Ingresa un mínimo entero entre 0 y 10.000.' }
+  }
+  const { error } = await client.from('bodega_stock_minimums')
+    .upsert({
+      nombre: input.nombre, calibre: input.calibre, medicado: input.medicado, minimum: input.minimum,
+    }, { onConflict: 'nombre,calibre,medicado' })
+  if (error) return { error: 'No se pudo guardar el mínimo.' }
+  revalidatePath('/bodega')
+  return {}
+}
+
+async function remainingStock(client: Awaited<ReturnType<typeof createClient>>, product: {
+  nombre: string; calibre: string; medicado: boolean
+}) {
+  const { count, error } = await client.from('bodega_products').select('id', { count: 'exact', head: true })
+    .eq('active', true).eq('nombre', product.nombre).eq('calibre', product.calibre).eq('medicado', product.medicado)
+  return { from: null, to: error ? null : count }
+}
+
 export async function getBodegaConfig(): Promise<BodegaConfig | null> {
   const supabase = await createClient()
   const { data } = await supabase
@@ -190,7 +230,7 @@ export async function createProduct(payload: {
         product_id:   data.id,
         product_name: data.nombre,
         action:       'create',
-        changes:      null,
+        changes:      { saldo_registros: await remainingStock(supabase, data) },
         user_id:      user.id,
         user_name:    user.full_name,
       })
@@ -261,7 +301,7 @@ export async function updateProduct(
         product_id:   id,
         product_name: payload.nombre ?? oldProduct.nombre,
         action:       'update',
-        changes:      Object.keys(changes).length > 0 ? changes : null,
+        changes:      { ...changes, saldo_registros: await remainingStock(supabase, { ...oldProduct, ...payload }) },
         user_id:      user.id,
         user_name:    user.full_name,
       })
@@ -283,7 +323,7 @@ export async function deleteProduct(
   try {
     const result = await withDataWrite(supabase, async supabase => {
       const { data: oldProduct } = await supabase
-        .from('bodega_products').select('nombre').eq('id', id).eq('active', true).single()
+        .from('bodega_products').select('nombre, calibre, medicado').eq('id', id).eq('active', true).single()
       if (!oldProduct) return { error: 'No se encontró el producto activo' }
 
       const { error } = await supabase
@@ -297,7 +337,7 @@ export async function deleteProduct(
         product_id:   id,
         product_name: oldProduct.nombre,
         action:       'delete',
-        changes:      null,
+        changes:      { saldo_registros: await remainingStock(supabase, oldProduct) },
         user_id:      user.id,
         user_name:    user.full_name,
       })
@@ -349,6 +389,7 @@ export async function moveProduct(
         changes:      {
           seccion: { from: oldProduct.seccion, to: seccion },
           nivel:   { from: oldProduct.nivel,   to: nivel   },
+          saldo_registros: await remainingStock(supabase, oldProduct),
         },
         user_id:   user.id,
         user_name: user.full_name,

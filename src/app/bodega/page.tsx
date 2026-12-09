@@ -7,6 +7,7 @@ import {
   getCargoTypes,
   getBodegaProducts,
   getBodegaHistory,
+  getStockMinimums,
 } from './actions'
 
 export default async function BodegaPage() {
@@ -18,11 +19,12 @@ export default async function BodegaPage() {
     .from('profiles').select('id, full_name, role').eq('id', user.id).single()
   if (!profile) redirect('/auth/login')
 
-  const [config, cargoTypes, products, history, modulesRes] = await Promise.all([
+  const [config, cargoTypes, products, history, minimums, modulesRes] = await Promise.all([
     getBodegaConfig(),
     getCargoTypes(),
     getBodegaProducts(),
     getBodegaHistory(),
+    getStockMinimums(),
     supabase.from('modules').select('id, name, slug').eq('active', true).order('name'),
   ])
 
@@ -33,6 +35,7 @@ export default async function BodegaPage() {
       initialCargoTypes={cargoTypes}
       initialProducts={products}
       initialHistory={history}
+      initialStockMinimums={minimums}
       dbModules={modulesRes.data ?? []}
     />
   )

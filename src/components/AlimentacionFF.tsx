@@ -189,14 +189,18 @@ interface Props {
   date:        string
   initialData: FfFeedingPlanFull | null
   onClose:     () => void
+  onDateChange?: (date: string) => void
+  dateLoading?: boolean
+  dateError?: string | null
 }
 
 // ══════════════════════════════════════════════════════════
 // MAIN COMPONENT
 // ══════════════════════════════════════════════════════════
 
-export default function AlimentacionFF({ logId, date, initialData, onClose }: Props) {
+export default function AlimentacionFF({ logId, date, initialData, onClose, onDateChange, dateLoading, dateError }: Props) {
   const existing = initialData?.plan
+  const [requestedDate, setRequestedDate] = useState(date)
 
   // ── Variantes ─────────────────────────────────────────
   const [sobVar,  setSobVar]  = useState<SobranteVariant>(existing?.sobrante_variant ?? 'balde')
@@ -237,6 +241,9 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
   const [saving,  setSaving]  = useState(false)
   const [saveOk,  setSaveOk]  = useState(false)
   const [error,   setError]   = useState<string | null>(null)
+
+  const snapshot = JSON.stringify({ sobVar, dietVar, cal1, cal2, cal1Pct, cal2Pct, rows })
+  const [savedSnapshot, setSavedSnapshot] = useState(snapshot)
 
   // ── Derived ───────────────────────────────────────────
   const is2Cal      = dietVar === '2_calibres'      || dietVar === '2_calibres_ambos'
@@ -283,6 +290,7 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
     })
     setSaving(false)
     if (res.error) { setError(res.error); return }
+    setSavedSnapshot(snapshot)
     setEditing(false)
     setSaveOk(true)
     setTimeout(() => setSaveOk(false), 2500)
@@ -312,6 +320,8 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
   }
 
   const mobileCell = rows[mobileTank] ?? {}
+  const mobilePlanned = dietaTotal(mobileCell, dietVar)
+  const mobileRemaining = sobranteTotal(mobileCell, sobVar)
   const mobileReal = computeReal(mobileCell, sobVar, dietVar, cal1Pct, cal2Pct)
 
   function mobileInput(label: string, field: keyof PlanRowCell) {
@@ -402,6 +412,24 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
           )}
         </div>
       </div>
+
+      {onDateChange && (
+        <div className="flex flex-wrap items-end gap-2 border-b border-aq-line bg-aq-surface px-4 py-2">
+          <label className="grid min-w-0 gap-1 text-sm">
+            Fecha del plan
+            <input type="date" className="aq-control min-w-0" value={requestedDate} disabled={dateLoading}
+              onInput={event => setRequestedDate(event.currentTarget.value)} />
+          </label>
+          <button type="button" className="aq-control" disabled={saving || dateLoading || !requestedDate || requestedDate === date}
+            onClick={() => {
+              if (snapshot !== savedSnapshot && !window.confirm('¿Cambiar de fecha y descartar los cambios del plan actual?')) return
+              onDateChange(requestedDate)
+            }}>
+            {dateLoading ? 'Cargando…' : 'Abrir fecha'}
+          </button>
+          {dateError && <p role="alert" className="w-full text-sm text-aq-red">{dateError}</p>}
+        </div>
+      )}
 
       {/* ── Error ── */}
       {error && (
@@ -558,6 +586,14 @@ export default function AlimentacionFF({ logId, date, initialData, onClose }: Pr
               <button className="aq-control" type="button" aria-label="Tanque siguiente" disabled={mobileTankIndex === FF_TK_IDS.length - 1}
                 onClick={() => setMobileTank(FF_TK_IDS[mobileTankIndex + 1])}>›</button>
             </div>
+
+            <fieldset className="aq-feeding-group">
+              <legend className="text-aq-blue">Resumen del tanque</legend>
+              {mobileResult('Dieta planificada', mobilePlanned)}
+              {mobileResult('Real calculado', mobileRemaining === null ? null : mobileReal.realTotal)}
+              {mobileResult('Diferencia', mobilePlanned === null || mobileRemaining === null || mobileReal.realTotal === null
+                ? null : r3(mobilePlanned - mobileReal.realTotal))}
+            </fieldset>
 
             <fieldset className="aq-feeding-group">
               <legend className="text-aq-amber">Sobrante</legend>
