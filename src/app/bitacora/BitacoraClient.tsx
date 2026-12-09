@@ -893,7 +893,7 @@ export default function BitacoraClient({
                   </svg>
                 </button>
               )}
-              <button onClick={handleSave} disabled={saving}
+              <button type="button" onClick={handleSave} disabled={saving}
                 className="bg-aq-action text-white text-[13px] font-semibold px-3.5 py-1.5 rounded-full shadow-sm active:bg-aq-action-hover transition-colors disabled:opacity-50 shrink-0">
                 {saving ? '…' : 'Guardar'}
               </button>
@@ -976,7 +976,7 @@ export default function BitacoraClient({
             )}
           </div>
         )}
-        <form ref={formRef} onChange={e => {
+        <form ref={formRef} method="post" onChange={e => {
           const field: EventTarget = e.target
           if ((field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) && field.name) persistDraft()
         }} onSubmit={e => e.preventDefault()} className="aq-form-grid">
@@ -1857,7 +1857,7 @@ export default function BitacoraClient({
           </Card>
 
           {isEditing && (
-            <button onClick={handleSave} disabled={saving}
+            <button type="button" onClick={handleSave} disabled={saving}
               className="w-full py-3.5 bg-aq-action text-white text-[15px] font-semibold rounded-full shadow-sm active:bg-aq-action-hover transition-colors disabled:opacity-50">
               {saving ? 'Guardando…' : 'Guardar'}
             </button>
