@@ -40,6 +40,7 @@ interface Props {
   operatorName:    string
   checklistConfig: ChecklistConfigItem[]
   currentUserId:  string
+  historyRecord?: string
 }
 
 type FQCell = { o2_saturation?: number; dissolved_o2?: number; temperature?: number; ph?: number }
@@ -130,7 +131,7 @@ function hasAnyValue(entry: Record<string, unknown>, keys: string[]): boolean {
 /* ── Component ─────────────────────────────────────── */
 export default function BitacoraClient({
   logFull, module, date, shift, mode, operatorName, checklistConfig: initialConfig,
-  currentUserId,
+  currentUserId, historyRecord,
 }: Props) {
   const router      = useRouter()
   const formRef     = useRef<HTMLFormElement>(null)
@@ -147,7 +148,13 @@ export default function BitacoraClient({
   const [clock,      setClock]      = useState('')
   const [activeSlot, setActiveSlot] = useState<'A' | 'B'>('A')
 
-  function goBack() { router.push(`/dashboard?module=${module}&date=${date}`) }
+  function goBack() {
+    if (historyRecord) {
+      router.push(`/historial?module=${encodeURIComponent(module)}&record=${encodeURIComponent(historyRecord)}`)
+      return
+    }
+    router.push(`/dashboard?module=${module}&date=${date}`)
+  }
   function goHome()  { router.push(`/dashboard?module=${module}`) }
 
   /* ── Alimentación FF state ─── */
@@ -427,6 +434,93 @@ export default function BitacoraClient({
     return raw.split(', ').filter(s => s.trim() !== '')
   })
 
+  const draftKey = JSON.stringify(['aquaria-bitacora-v1', currentUserId, module, date, shift, log?.id ?? null])
+  const fields = () => formRef.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+    'input[name], textarea[name], select[name]',
+  )
+  const values = {
+    checked: [...checked], fqData, tempSlotA, tempSlotB, pozoData, fryNumeric,
+    fryHeaders, fryTanks, machineRoom, extraResponsables,
+  }
+  type Draft = { fields: Record<string, string>; values: typeof values }
+  const baseline = useRef<Draft | null>(null)
+  const previousDraft = useRef('')
+  const [draftStatus, setDraftStatus] = useState<'saved' | 'unavailable' | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+
+  function captureDraft(): Draft {
+    return { values, fields: Object.fromEntries(Array.from(fields() ?? [], field => [field.name, field.value])) }
+  }
+
+  function restoreDraft(draft: Draft) {
+    fields()?.forEach(field => {
+      const value = draft.fields[field.name]
+      if (typeof value === 'string') field.value = value
+    })
+    setChecked(new Set(draft.values.checked))
+    setFqData(draft.values.fqData)
+    setTempSlotA(draft.values.tempSlotA)
+    setTempSlotB(draft.values.tempSlotB)
+    setPozoData(draft.values.pozoData)
+    setFryNumeric(draft.values.fryNumeric)
+    setFryHeaders(draft.values.fryHeaders)
+    setFryTanks(draft.values.fryTanks)
+    setMachineRoom(draft.values.machineRoom)
+    setExtraResponsables(draft.values.extraResponsables)
+  }
+
+  function clearDraft() {
+    try {
+      localStorage.removeItem(draftKey)
+      setDraftStatus(null)
+    } catch {
+      setDraftStatus('unavailable')
+    }
+  }
+
+  function discardDraft() {
+    if (!baseline.current || !window.confirm('¿Descartar el borrador de esta bitácora?')) return
+    previousDraft.current = JSON.stringify(baseline.current)
+    restoreDraft(baseline.current)
+    clearDraft()
+  }
+
+  function persistDraft() {
+    if (!isEditing || !baseline.current || isSavingRef.current) return
+    const snapshot = JSON.stringify(captureDraft())
+    if (snapshot === previousDraft.current) return
+    previousDraft.current = snapshot
+    try {
+      localStorage.setItem(draftKey, snapshot)
+      setDraftStatus('saved')
+    } catch {
+      setDraftStatus('unavailable')
+    }
+  }
+
+  useEffect(() => {
+    if (!isEditing) return
+    if (baseline.current) {
+      persistDraft()
+      return
+    }
+    baseline.current = captureDraft()
+    previousDraft.current = JSON.stringify(baseline.current)
+    queueMicrotask(() => {
+      try {
+        const raw = localStorage.getItem(draftKey)
+        if (!raw || !formRef.current) return
+        const saved = JSON.parse(raw) as Draft
+        if (!saved.fields || !Array.isArray(saved.values?.checked)) return
+        previousDraft.current = JSON.stringify(saved)
+        restoreDraft(saved)
+        setDraftStatus('saved')
+      } catch {
+        setDraftStatus('unavailable')
+      }
+    })
+  })
+
   const dateLabel = new Date(date + 'T12:00:00').toLocaleDateString('es-CL', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   })
@@ -617,8 +711,10 @@ export default function BitacoraClient({
   async function handleSave() {
     if (!formRef.current)    return
     if (isSavingRef.current) return
+    persistDraft()
     isSavingRef.current = true
     setSaving(true)
+    setSaveError(null)
 
     try {
       const form      = formRef.current
@@ -660,17 +756,27 @@ export default function BitacoraClient({
         basePayload.chloride_kg      = parseFloatOrNull(form.querySelector<HTMLInputElement>('[name="chloride_kg"]')?.value)
       }
 
-      if (mode === 'create') {
-        await createLog(basePayload)
-        return // redirect dentro de createLog
+      const result = mode === 'create'
+        ? await createLog(basePayload)
+        : log ? await updateLog(log.id, basePayload) : { error: 'Bitácora no encontrada' }
+      if (result.error) {
+        setSaveError(result.error)
+        return
       }
 
-      if (log) {
-        await updateLog(log.id, { ...basePayload, module_slug: module })
+      clearDraft()
+      baseline.current = null
+      if (mode === 'create') {
         setIsEditing(false)
-        setSaveOk(true)
-        setTimeout(() => setSaveOk(false), 2500)
+        goHome()
+        return
       }
+      setIsEditing(false)
+      setSaveOk(true)
+      router.refresh()
+      setTimeout(() => setSaveOk(false), 2500)
+    } catch {
+      setSaveError('No se pudo guardar la bitácora. Intenta de nuevo.')
     } finally {
       isSavingRef.current = false
       setSaving(false)
@@ -723,7 +829,7 @@ export default function BitacoraClient({
             <svg width="8" height="13" viewBox="0 0 8 13" fill="none">
               <path d="M7 1L1 6.5L7 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            <span>Turno</span>
+            <span>{historyRecord ? 'Historial' : 'Turno'}</span>
           </button>
           <button onClick={goHome}
             className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-raised text-aq-secondary active:opacity-60 transition-opacity shrink-0"
@@ -856,7 +962,24 @@ export default function BitacoraClient({
         {loadingPlan && <ContentSkeleton label="Cargando plan de alimentación…" cards={1} />}
         {planError && <p className="text-aq-red" role="alert">No se pudo cargar el plan de alimentación. Intenta de nuevo.</p>}
 
-        <form ref={formRef} onSubmit={e => e.preventDefault()} className="aq-form-grid">
+        {saveError && <p role="alert" className="text-aq-red">{saveError}</p>}
+        {isEditing && (
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span role="status" className="text-aq-secondary">
+              {draftStatus === 'saved' && 'Borrador guardado en este dispositivo'}
+              {draftStatus === 'unavailable' && 'El almacenamiento del borrador no está disponible'}
+            </span>
+            {draftStatus === 'saved' && (
+              <button type="button" className="aq-control" onClick={discardDraft} disabled={saving}>
+                Descartar borrador
+              </button>
+            )}
+          </div>
+        )}
+        <form ref={formRef} onChange={e => {
+          const field: EventTarget = e.target
+          if ((field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) && field.name) persistDraft()
+        }} onSubmit={e => e.preventDefault()} className="aq-form-grid">
 
           {/* ── 1. Metadatos ─── */}
           <Card id="log-meta" title="Metadatos">

@@ -11,6 +11,7 @@ interface Props {
     module?: string
     date?:   string
     shift?:  string
+    history?: string
     mode?:   string
   }>
 }
@@ -37,6 +38,7 @@ export default async function BitacoraPage({ searchParams }: Props) {
 
   return (
     <BitacoraClient
+      key={JSON.stringify([user.id, module, date, shift, mode])}
       logFull={logFull}
       module={module}
       date={date}
@@ -45,6 +47,7 @@ export default async function BitacoraPage({ searchParams }: Props) {
       operatorName={profile?.full_name ?? ''}
       checklistConfig={checklistConfig}
       currentUserId={user.id}
+      historyRecord={params.history}
     />
   )
 }

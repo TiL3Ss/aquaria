@@ -57,7 +57,7 @@ export default function DashboardClient({ profile, dbModules }: Props) {
     ? dbModules.find(m => m.slug === backModule) ?? null
     : null
 
-  const initialDay = backDate ? parseInt(backDate.split('-')[2], 10) : null
+  const initialDay = backDate ? parseInt(backDate.split('-')[2], 10) : today.getDate()
   const initialYear  = backDate ? parseInt(backDate.split('-')[0], 10) : today.getFullYear()
   const initialMonth = backDate ? parseInt(backDate.split('-')[1], 10) - 1 : today.getMonth()
 
@@ -90,6 +90,7 @@ export default function DashboardClient({ profile, dbModules }: Props) {
       return
     }
     setSelectedModule(mod)
+    pickToday()
     setShowPicker(false)
   }
 
@@ -140,7 +141,7 @@ export default function DashboardClient({ profile, dbModules }: Props) {
       return
     }
     setSelectedModule(mod)
-    setSelectedDay(null)
+    pickToday()
     setDrawerOpen(false)
   }
 
@@ -464,7 +465,7 @@ export default function DashboardClient({ profile, dbModules }: Props) {
               </button>
               <span className="text-aq-muted">|</span>
               <h2 className="text-[17px] font-bold text-aq-ink">
-                {selectedDay} de {MONTHS[month]} <span className="text-aq-muted font-medium">{year}</span>
+                {dateStr(selectedDay) === todayStr && 'Hoy · '}{selectedDay} de {MONTHS[month]} <span className="text-aq-muted font-medium">{year}</span>
               </h2>
             </div>
 
@@ -472,6 +473,10 @@ export default function DashboardClient({ profile, dbModules }: Props) {
               <span className="text-[12px] font-semibold bg-aq-blue-soft text-aq-blue px-3 py-1.5 rounded-full">
                 {selectedModule.name}
               </span>
+              <button type="button" className="aq-control ml-auto"
+                onClick={() => router.push(`/historial?module=${selectedModule.slug}`)}>
+                Historial
+              </button>
             </div>
 
             {loadingLogs ? <ContentSkeleton label="Cargando turnos…" cards={3} /> : calendarError === monthKey ? (
@@ -543,6 +548,19 @@ export default function DashboardClient({ profile, dbModules }: Props) {
                 </div>
               )
             })}
+            {!loadingLogs && calendarError !== monthKey && (
+              <div className="aq-panel flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold text-aq-ink">Muestreo</h3>
+                  <p className="text-sm text-aq-secondary">
+                    {muestreosMap[dateStr(selectedDay)] ? 'Registrado' : 'Sin registro'}
+                  </p>
+                </div>
+                <button type="button" className="aq-control" onClick={openSampling}>
+                  {muestreosMap[dateStr(selectedDay)] ? 'Abrir muestreo' : 'Ir a muestreo'}
+                </button>
+              </div>
+            )}
           </section>
         ) : (
           <section className="aq-day-empty aq-panel">

@@ -318,8 +318,8 @@ export async function createLog(data: Record<string, unknown>) {
     return { error: message === 'Ya existe un registro con esos datos' ? 'Ya existe una bitácora para ese turno' : message }
   }
 
-  revalidatePath(`/dashboard?module=${moduleSlug}`)
-  redirect(`/dashboard?module=${moduleSlug}`)
+  revalidatePath('/dashboard')
+  return { success: true }
 }
 
 export async function updateLog(logId: string, data: Record<string, unknown>) {
