@@ -161,7 +161,7 @@ SOFTWARE.
 </svg>
 
 <div id=alerts role=alert hidden></div><main><header><a class="backLink" href="/dashboard?module=hat"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" aria-hidden="true"><path d="M7 1L1 6.5L7 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Volver</a><button aria-label="Configuración" onclick="preferences()"><svg class="ic" aria-hidden="true"><use href="#icSettings2"></use></svg> Configuración</button><button id=themeSwitch onclick="switchTheme()"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-moon" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg></button></header>
-<div class=topline><h1>Recepción de ovas</h1><div class=tools><button id=undo onclick="undoLast()"><svg class="ic" aria-hidden="true"><use href="#icUndo2"></use></svg> Deshacer</button><button onclick="activityMenu()"><svg class="ic" aria-hidden="true"><use href="#icHistory"></use></svg> Registro</button><button id=soundMenu onclick="soundMenuOpen()"><svg class="ic" aria-hidden="true"><use href="#icBell"></use></svg> <span>Sonido</span></button></div></div><div class=row><small id=syncState role=status>Conectando con Aquaria…</small><button hidden id=resolve onclick="resolveConflict()">Recuperar versión guardada</button><button hidden id=retrySync onclick="sync(true)">Reintentar</button><button hidden id=resume onclick="resumeForm()">Retomar borrador</button></div><small id=available></small><div id=warning></div><div id=app></div><p>La recepción se comparte entre dispositivos de la misma cuenta.</p></main>
+<div class=topline><h1>Recepción de ovas</h1><div class=tools><button id=undo onclick="undoLast()"><svg class="ic" aria-hidden="true"><use href="#icUndo2"></use></svg> Deshacer</button><button onclick="activityMenu()"><svg class="ic" aria-hidden="true"><use href="#icHistory"></use></svg> Registro</button><button id=soundMenu onclick="soundMenuOpen()"><svg class="ic" aria-hidden="true"><use href="#icBell"></use></svg> <span>Sonido</span></button></div></div><div class=row><small id=syncState role=status>Conectando con Aquaria…</small><button hidden id=resolve onclick="resolveConflict()">Recuperar versión guardada</button><button hidden id=retrySync onclick="sync(true)">Reintentar</button><button hidden id=resume onclick="resumeForm()">Retomar borrador</button></div><small id=available></small><section hidden id=networkTest><strong>Prueba sin red · Copia local</strong><div class=row><button onclick="zoneSettings()">Posiciones por zona</button><button onclick="reconnect()">Restablecer conexión</button></div></section><div id=warning></div><div id=app></div><p>La recepción se comparte entre dispositivos de la misma cuenta.</p></main>
 <dialog id=question><form method=dialog><div class=qIcon><svg class="ic" aria-hidden="true"><use href="#icCircleHelp"></use></svg></div><h2 id=qTitle></h2><p id=qBody></p><div class=two><button value=no>Cancelar</button><button value=yes id=yes></button></div></form></dialog><dialog id=modal></dialog><div id=notice hidden></div>
 <script>
 const DEVICE_ACCOUNT = document.cookie.match(/(?:^|; *)aq_board=([a-f0-9]{64})(?:;|$)/)?.[1]
@@ -216,6 +216,13 @@ systemTheme.addEventListener('change',paintTheme);paintTheme()
 const $=id=>document.getElementById(id),m=$('modal'),seq=n=>Array.from({length:n},(_,i)=>i),pad=n=>String(n).padStart(2,'0'),key='aquaria:hat:recepcion:v1:'+ACCOUNT,names=['Disponibles','Hidratación','Desinfección','Neutralización y lavado','Distribución'],start={boxes:1,cap:7,out:3,count:5,sizes:{},ranges:[["",1,1]],minutes:[0,0]}
 function init(c){return {c,used:0,b:seq(c.count).map(()=>({s:0})),map:seq(10).map(()=>[]),log:[],ready:false}}
 let d=init(start),pick=-1,draft,timer,drag
+let isolated=location.pathname==='/hatchery/recepcion' && new URLSearchParams(location.search).get('prueba')==='sin-red'
+function reconnect(){
+ isolated=false
+ history.replaceState(null,'',location.pathname)
+ $('networkTest').hidden=true
+ window.dispatchEvent(new Event('online'))
+}
 const endpoint='/api/hatchery/recepcion'
 const syncHeaders={'X-Aquaria-Account':key.split(':').at(-1)}
 let revision='',pending=null,busy=false,conflict=false,loaded=false,attempt='',diskOK=true
@@ -228,7 +235,7 @@ function statusText(text,state='pending'){
  $('retrySync').hidden=state!=='error'
 }
 function offline(){
- if(pending)backgroundRetry(pending)
+ if(pending&&!isolated)backgroundRetry(pending)
  statusText(pending?(diskOK?'Borrador local · Cambios pendientes':'Cambios sin guardar'):'Sin conexión','error')
 }
 function cacheBoard(){
@@ -267,7 +274,7 @@ async function sync(manual=false){
  if(manual===true||sending)statusText(sending?'Cambios pendientes':'Conectando…')
  try{
   // A lost PUT response may have committed before more offline edits arrived.
-  if(sending&&attempt&&attempt!==sending.revision){
+  if(!isolated&&sending&&attempt&&attempt!==sending.revision){
    const check=await fetch(endpoint+'?revision='+attempt,{headers:syncHeaders,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)})
    if(!check.ok)throw Error()
    const current=await check.json()
@@ -276,7 +283,8 @@ async function sync(manual=false){
    attempt='';cacheBoard()
   }
   if(sending){attempt=sending.revision;cacheBoard()}
-  const res=await fetch(endpoint+(sending?'':'?revision='+revision),{
+  const query=isolated?'?prueba=sin-red':sending?'':'?revision='+revision
+  const res=await fetch(endpoint+query,{
    method:sending?'PUT':'GET',cache:'no-store',redirect:'error',
    headers:sending?{...syncHeaders,'Content-Type':'application/json'}:syncHeaders,
    body:sending?JSON.stringify(sending):undefined,signal:AbortSignal.timeout(15000)
@@ -284,7 +292,7 @@ async function sync(manual=false){
   if(res.status===409){showConflict();return}
   if(res.status===401||res.status===403){statusText('Vuelve a iniciar sesión','error');return}
   if([400,413].includes(res.status)){statusText('Error al guardar · Exporta una copia','error');return}
-  if(!res.ok)throw Error()
+  if(!res.ok){statusText('Error del servidor · '+res.status,'error');return}
   const remote=await res.json()
   if(sending){
    revision=remote.revision;attempt='';backgroundRetry(null)
@@ -497,7 +505,7 @@ function rack(s){
  let slots=zoneSlots(s)
  return seq(capacity(s)).map(k=>'<div class=berth data-slot="'+k+'"><div class=slotNum>'+pad(k+1)+'</div>'+(slots[k]==null?'<button class=slot aria-label="Posición '+(k+1)+'" onclick="event.stopPropagation();move(pick,'+s+','+k+')"><svg class="ic" aria-hidden="true"><use href="#icPlus"></use></svg></button>':card(slots[k]))+'</div>').join('')
 }
-function preferences(){if(!d.ready)return config();
+function preferences(){if(!d.ready)return modal('Configuración','<div class=categories><button onclick="config()">Preparar recepción</button><button onclick="zoneSettings()">Posiciones por zona</button></div>');
  modal('Configuración',`<div class=categories><button onclick="config()"><svg class="ic" aria-hidden="true"><use href="#icBoxes"></use></svg> Recepción y canastillos</button><button onclick="zoneSettings()"><svg class="ic" aria-hidden="true"><use href="#icLayoutGrid"></use></svg> Posiciones por zona</button><details class=ranges><summary><svg class="ic" aria-hidden="true"><use href="#icLayers"></use></svg> Origen y desoves <small>${d.c.ranges.length}</small><svg class="ic" aria-hidden="true"><use href="#icChevronDown"></use></svg></summary><div class=row><small>Inicio y fin por desove</small><button onclick="editOrigins()"><svg class="ic" aria-hidden="true"><use href="#icPencil"></use></svg> Editar</button></div>${originChart(d.c)}</details></div>`)
 }
 function activityMenu(){modal('Registro',`<div class=categories><button onclick="historyView()"><svg class="ic" aria-hidden="true"><use href="#icHistory"></use></svg> Historial de movimientos</button><button onclick="downloadLog()"><svg class="ic" aria-hidden="true"><use href="#icDownload"></use></svg> Exportar registro</button></div>`)}
@@ -754,7 +762,11 @@ function lockBoard(){
  document.body.innerHTML='<main><section><h1>Aquaria</h1><p>Para volver a habilitar el acceso sin conexión, inicia sesión con Internet y abre Recepción de ovas.</p><a href="/auth/login">Iniciar sesión</a></section></main>'
 }
 if(validDevice()){
+ if(isolated&&ONLINE_ACCOUNT!=='offline')location.replace(location.pathname)
+ else {
+ $('networkTest').hidden=!isolated
  connectBoard()
+ }
  void prepareOffline()
  window.addEventListener('pageshow',()=>{if(!validDevice())location.reload()})
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!validDevice())location.reload()})

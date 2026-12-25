@@ -21,6 +21,17 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   const request = event.request
   const url = new URL(request.url)
+  // Run the offline check only for a tab explicitly opened in diagnostic mode.
+  if (url.origin === self.location.origin && url.searchParams.get('prueba') === 'sin-red') {
+    if (url.pathname === path && request.mode === 'navigate') {
+      event.respondWith(caches.match(shell, {cacheName: store}).then(r => r || Response.error()))
+      return
+    }
+    if (url.pathname === '/api/hatchery/recepcion') {
+      event.respondWith(Response.error())
+      return
+    }
+  }
   if (request.method !== 'GET' || request.mode !== 'navigate' || url.origin !== self.location.origin ||
       ![path, '/', '/dashboard'].includes(url.pathname)) return
   event.respondWith((async () => {

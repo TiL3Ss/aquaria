@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createClient, usesTursoAuth } from '@/db/app-client'
-import { getDb } from '@/db'
+import { hatcheryDb } from '@/db/hatchery'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   const id = await account(request)
   if (!id) return reply({}, 401)
   const known = new URL(request.url).searchParams.get('revision')
-  const { rows: [row] } = await getDb().$client.execute({
+  const { rows: [row] } = await (await hatcheryDb()).execute({
     sql: 'SELECT revision, CASE WHEN revision <> ? THEN board END AS board FROM hatchery_receptions WHERE user_id = ?',
     args: [known ?? '', id],
   })
@@ -38,7 +38,11 @@ function validBoard(value: unknown): boolean {
   const b = value as Record<string, unknown>
   const c = b.c as Record<string, unknown> | undefined
   const count = (n: unknown, limit: number) => typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= limit
-  return b.ready === true && !!c && count(c.boxes, 999) && count(c.count, 100) &&
+  const preferencesOnly = b.ready === false && b.used === 0 && Array.isArray(b.log) && !b.log.length &&
+    Array.isArray(b.map) && b.map.every(x => Array.isArray(x) && !x.length) &&
+    Array.isArray(b.b) && b.b.every(x => x?.s === 0 && !x.a) &&
+    Array.isArray(c?.slots) && c.slots.length === 3 && c.slots.every(n => count(n, 100))
+  return (b.ready === true || preferencesOnly) && !!c && count(c.boxes, 999) && count(c.count, 100) &&
     count(c.cap, 999) && count(c.out, 160) && Array.isArray(c.ranges) && c.ranges.length > 0 &&
     Array.isArray(c.minutes) && Array.isArray(b.b) && b.b.length === c.count &&
     Array.isArray(b.map) && b.map.length === 10 && b.map.every(x => Array.isArray(x) && x.length <= 16) &&
@@ -59,7 +63,7 @@ export async function PUT(request: Request) {
   const state = JSON.stringify(board)
   // The board renders only numbers and plain text, never stored markup.
   if (/[<>&']/.test(state) || state.includes('\\"')) return reply({}, 400)
-  const db = getDb().$client
+  const db = await hatcheryDb()
   const result = await db.execute(base ? {
     sql: 'UPDATE hatchery_receptions SET board=?, revision=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND revision=?',
     args: [state, revision, id, base],

@@ -1,6 +1,6 @@
 'use server'
 
-import { getDb } from '@/db'
+import { hatcheryDb } from '@/db/hatchery'
 import { usesTursoAuth } from '@/db/app-client'
 import { listTursoMuestreo, useTursoMuestreo as usesTursoMuestreo } from '@/db/muestreo'
 import { revalidatePath } from 'next/cache'
@@ -91,7 +91,7 @@ export async function getLogsForMonth(
   if (moduleSlug === 'hat' && usesTursoAuth()) {
     const { data: { user } } = await supabase.auth.getUser()
     if (user) {
-      const { rows } = await getDb().$client.execute({
+      const { rows } = await (await hatcheryDb()).execute({
         sql: "SELECT json_extract(board, '$.log') AS events, json_extract(board, '$.previousSeedings') AS past FROM hatchery_receptions WHERE user_id = ?",
         args: [user.id],
       })
