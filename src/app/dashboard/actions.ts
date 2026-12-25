@@ -1,6 +1,8 @@
 'use server'
 
-import { listTursoMuestreo, useTursoMuestreo } from '@/db/muestreo'
+import { getDb } from '@/db'
+import { usesTursoAuth } from '@/db/app-client'
+import { listTursoMuestreo, useTursoMuestreo as usesTursoMuestreo } from '@/db/muestreo'
 import { revalidatePath } from 'next/cache'
 import { redirect }        from 'next/navigation'
 import { createClient, dataWriteError, withDataWrite }    from '@/db/app-client'
@@ -17,6 +19,7 @@ export async function getLogsForMonth(
   month: number
 ): Promise<{
   logs: Record<string, Record<Shift, boolean>>
+  siembras: Record<string, boolean>
   muestreos: Record<string, boolean>
   nocheDieta: Record<string, boolean>
 }> {
@@ -27,7 +30,7 @@ export async function getLogsForMonth(
 
   const { data: module } = await supabase
     .from('modules').select('id').eq('slug', moduleSlug.toLowerCase()).single()
-  if (!module) return { logs: {}, muestreos: {}, nocheDieta: {} }
+  if (!module) return { logs: {}, siembras: {}, muestreos: {}, nocheDieta: {} }
 
   // ── 1. Logs de bitácora ───────────────────────────────────
   const { data: logs } = await supabase
@@ -47,7 +50,7 @@ export async function getLogsForMonth(
 
   // ── 2. Muestreos del módulo en el mes ────────────────────
   let muestreoData: { session_date: string | null }[] | null = null
-  if (useTursoMuestreo()) {
+  if (usesTursoMuestreo()) {
     const { data: { user } } = await supabase.auth.getUser()
     if (user) muestreoData = await listTursoMuestreo(moduleSlug, startDate, endDate)
   } else {
@@ -84,7 +87,29 @@ export async function getLogsForMonth(
     })
   }
 
-  return { logs: logsResult, muestreos: muestreosResult, nocheDieta: nocheDietaResult }
+  const siembras: Record<string, boolean> = {}
+  if (moduleSlug === 'hat' && usesTursoAuth()) {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user) {
+      const { rows } = await getDb().$client.execute({
+        sql: "SELECT json_extract(board, '$.log') AS events, json_extract(board, '$.previousSeedings') AS past FROM hatchery_receptions WHERE user_id = ?",
+        args: [user.id],
+      })
+      const row = rows[0]
+      if (row) {
+        const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Santiago' })
+        const events: { label?: string; time: number }[] = JSON.parse(String(row.events))
+        const past: number[] = JSON.parse(String(row.past ?? '[]'))
+        const times = events.filter(e => /^CH [0-9]+ · PO [0-9]+$/.test(e.label ?? '')).map(e => e.time)
+        for (const time of [...past, ...times]) {
+          if (!Number.isFinite(new Date(time).getTime())) continue
+          const date = dateFormat.format(time)
+          if (date >= startDate && date <= endDate) siembras[date] = true
+        }
+      }
+    }
+  }
+  return { siembras, logs: logsResult, muestreos: muestreosResult, nocheDieta: nocheDietaResult }
 }
 
 export async function getLog(moduleSlug: string, date: string, shift: Shift): Promise<LogFull | null> {

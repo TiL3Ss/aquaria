@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS hatchery_receptions (
+  user_id TEXT PRIMARY KEY NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  revision TEXT NOT NULL,
+  board TEXT NOT NULL CHECK(json_valid(board)),
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

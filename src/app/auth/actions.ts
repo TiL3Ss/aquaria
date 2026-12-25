@@ -2,6 +2,7 @@
 
 'use server'
 
+import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
@@ -17,6 +18,7 @@ import { cleanRut, validateRut } from '@/lib/rut'
 
 
 export async function login(formData: FormData) {
+  ;(await cookies()).delete('aq_board')
   const rut = String(formData.get('rut') ?? '')
   const password = String(formData.get('password') ?? '')
   const cleanedRut = cleanRut(rut)
@@ -118,6 +120,7 @@ export async function register(formData: FormData) {
 }
 
 export async function logout() {
+  ;(await cookies()).delete('aq_board')
   if (usesTursoAuth()) {
     await runAuthAction('sign-out', {})
   } else {
