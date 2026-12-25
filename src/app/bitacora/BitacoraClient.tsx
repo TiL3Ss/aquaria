@@ -21,6 +21,7 @@ import {
   toggleChecklistConfigItem, deleteChecklistConfigItem, reorderChecklistConfig,
 } from '@/app/dashboard/actions'
 import type { ChecklistConfigItem } from '@/app/dashboard/actions'
+import { blowerAlert, blowerLabel, encodeReadings, extras, formatReadings, tanks } from '@/lib/ffReadings'
 import { generateBitacoraPdf } from '@/lib/generateBitacoraPdf'
 import { time } from 'console'
 import ContentSkeleton from '@/components/ui/ContentSkeleton'
@@ -436,6 +437,8 @@ export default function BitacoraClient({
     }
   })
 
+  const [ffSaved, setFfSaved] = useState(logFull?.log.ff_readings)
+  const [ffDraft, setFfDraft] = useState(() => formatReadings(ffSaved))
   const params = logFull?.parameters
   const log    = logFull?.log
   const isOwner = !log || log.user_id === currentUserId
@@ -452,6 +455,7 @@ export default function BitacoraClient({
     'input[name], textarea[name], select[name]',
   )
   const values = {
+    ffDraft,
     checked: [...checked], fqData, tempSlotA, tempSlotB, pozoData, fryNumeric,
     fryHeaders, fryTanks, machineRoom, extraResponsables,
   }
@@ -470,6 +474,7 @@ export default function BitacoraClient({
       const value = draft.fields[field.name]
       if (typeof value === 'string') field.value = value
     })
+    if (draft.values.ffDraft) setFfDraft(draft.values.ffDraft)
     setChecked(new Set(draft.values.checked))
     setFqData(draft.values.fqData)
     setTempSlotA(draft.values.tempSlotA)
@@ -753,6 +758,16 @@ export default function BitacoraClient({
         pozo:                 buildPozoEntries(mode === 'create'),
       }
 
+      let encoded = ffSaved
+      if (isFF(module)) {
+        try {
+          encoded = encodeReadings(ffDraft)
+        } catch (error) {
+          setSaveError((error as Error).message)
+          return
+        }
+        basePayload.ffDraft = ffDraft
+      }
       ALL_KEYS.forEach(key => { basePayload[`check_${key}`] = checked.has(key) })
 
       // Campos numéricos del formulario base (HAT / FF)
@@ -785,6 +800,10 @@ export default function BitacoraClient({
         return
       }
 
+      if (isFF(module)) {
+        setFfSaved(encoded)
+        setFfDraft(formatReadings(encoded))
+      }
       clearDraft()
       baseline.current = null
       if (mode === 'create') {
@@ -823,6 +842,13 @@ export default function BitacoraClient({
      ${editing
        ? 'bg-aq-surface border-aq-line focus:border-blue-400 focus:ring-2 focus:ring-blue-50 text-aq-ink'
        : 'bg-aq-raised border-transparent text-aq-ink cursor-default'}`
+
+  const ffInput = (key: string, label: string) => (
+    <input type="text" inputMode={key === 'uv' ? 'numeric' : 'decimal'}
+      aria-label={label} readOnly={!isEditing || saving} value={ffDraft[key] ?? ''}
+      className={fieldCls(isEditing) + " !px-1 text-center"} placeholder="—"
+      onChange={event => setFfDraft({ ...ffDraft, [key]: event.target.value })} />
+  )
 
   const numField = (name: string, val?: number | null, unit?: string) => (
     <div className="relative">
@@ -876,7 +902,7 @@ export default function BitacoraClient({
           )}
           {!isEditing && mode !== 'create' && (
             <>
-              <button onClick={() => logFull && generateBitacoraPdf(logFull, module, date, shift, config)}
+              <button onClick={() => logFull && generateBitacoraPdf({ ...logFull, log: { ...logFull.log, ff_readings: ffSaved } }, module, date, shift, config)}
                 className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-green-soft text-aq-green active:opacity-60 transition-opacity" aria-label="Descargar PDF">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
@@ -910,7 +936,7 @@ export default function BitacoraClient({
           {isEditing && (
             <>
               {mode !== 'create' && (
-                <button onClick={() => setIsEditing(false)}
+                <button onClick={() => { setFfDraft(formatReadings(ffSaved)); setIsEditing(false) }}
                   className="w-8 h-8 flex items-center justify-center rounded-xl bg-aq-raised text-aq-secondary active:opacity-60 transition-opacity" aria-label="Cancelar">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                     <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -939,6 +965,7 @@ export default function BitacoraClient({
           { id: 'log-checks', label: 'Checklist' },
           { id: 'log-params', label: 'Parámetros' },
           { id: 'log-chem', label: 'Químicos' },
+          ...(isFF(module) ? [{ id: 'log-extras', label: 'CheckList Rutina' }] : []),
           ...(isFRY(module) || fqIds.length > 0 ? [{ id: 'log-water', label: 'Fisicoquímicos' }] : []),
           ...(isHAT(module) ? [{ id: 'log-pozo', label: 'Pozo' }] : []),
           ...(isFRY(module) ? [{ id: 'log-machines', label: 'Sala de máquinas' }] : []),
@@ -1392,6 +1419,52 @@ export default function BitacoraClient({
           </Card>
 
           </div>
+
+          {isFF(module) && (
+            <Card id="log-extras" title="CheckList Rutina">
+              <div className="@container">
+                <div className="grid grid-cols-1 gap-5 @min-[640px]:grid-cols-2">
+                  <div className="min-w-0 space-y-4">
+                    <h3 className="text-sm font-bold text-aq-ink">Mediciones por turno</h3>
+                    <fieldset>
+                      <legend className="text-xs font-semibold mb-2">Presión de manómetros (bar)</legend>
+                      <div className="grid grid-cols-3 gap-2">
+                        {tanks.map(tank => <Field key={tank} label={tank}>
+                          {ffInput(tank, tank + ' manómetro (bar)')}
+                        </Field>)}
+                      </div>
+                    </fieldset>
+                    <Field label={blowerLabel + ' (bar)'}>
+                      {ffInput('blower', blowerLabel + ' (bar)')}
+                    </Field>
+                    {blowerAlert(ffDraft.blower) && (
+                      <p role="alert" className="rounded-lg bg-red-50 text-red-800 p-2 text-xs font-semibold">
+                        Alerta de presión del blower (≥ 0,7 bar). Puedes guardar la medición.
+                      </p>
+                    )}
+                    <Field label="Dosis del UV (mJ/cm²)">{ffInput('uv', 'Dosis del UV (mJ/cm²)')}</Field>
+                  </div>
+                  <div className="min-w-0 border-aq-line border-t pt-4 @min-[640px]:border-t-0 @min-[640px]:border-l @min-[640px]:pl-5 @min-[640px]:pt-0">
+                    <h3 className="text-sm font-bold text-aq-ink mb-3">Datos PLC</h3>
+                    <table className="w-full table-fixed text-xs text-aq-ink">
+                      <thead><tr>
+                        <th className="w-10 text-left">TK</th>
+                        {extras.map(field => <th key={field.key} className="px-1 pb-2 align-bottom [overflow-wrap:anywhere]">
+                          <span title={field.unit}>{field.label}</span>
+                        </th>)}
+                      </tr></thead>
+                      <tbody>{tanks.map(tank => <tr key={tank}>
+                        <th scope="row" className="text-left">{tank}</th>
+                        {extras.map(field => <td className="p-1" key={field.key}>
+                          {ffInput(tank + '_' + field.key, tank + ' ' + field.label + (field.key === 'plc' ? '' : ' ' + field.unit))}
+                        </td>)}
+                      </tr>)}</tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          )}
 
           {/* ── 5. Fisicoquímicos ─── */}
           {!isFRY(module) && fqIds.length > 0 && (

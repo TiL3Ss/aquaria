@@ -1,5 +1,6 @@
 // src/lib/generateBitacoraPdf.ts
 
+import { blowerAlert, blowerLabel, extras, formatReadings, tanks } from '@/lib/ffReadings'
 import type { LogFull, Shift } from '@/types'
 import {
   SHIFT_LABELS, SHIFT_TIMES, SHIFT_SLOTS,
@@ -142,6 +143,8 @@ export function generateBitacoraPdf(
               : isFRY1(module) ? [...FQ_IDENTIFIERS_FRY1]
               : isFRY2(module) ? [...FQ_IDENTIFIERS_FRY2]
               : []
+
+  const ff = isFF(module) && log.ff_readings ? formatReadings(log.ff_readings) : null
 
   // Checklist ordenado según sort_order de config
   const completadas = checklist
@@ -571,6 +574,22 @@ export function generateBitacoraPdf(
             : '<span class="empty">Sin observaciones.</span>'}
         </div>
       </div>
+
+      ${ff ? `
+      <div class="block">
+        <div class="block-title">Checklist FF · Mediciones del turno</div>
+        ${row(blowerLabel, ff.blower ? ff.blower + ' bar' + (blowerAlert(ff.blower) ? ' · ALERTA' : '') : '—')}
+        ${row('Dosis del UV', ff.uv ? ff.uv + ' mJ/cm²' : '—')}
+        <div class="label">Presión de manómetros (bar)</div>
+        ${grid3(tanks.map(tank => [tank, ff[tank] ?? '—']))}
+      </div>
+      <div class="block">
+        <div class="block-title">Datos PLC · FF</div>
+        <table class="fq-table">
+          <thead><tr><th>TK</th>${extras.map(f => `<th>${f.label}</th>`).join('')}</tr></thead>
+          <tbody>${tanks.map(t => `<tr><td>${t}</td>${extras.map(f => `<td>${ff[t + '_' + f.key] ?? '—'}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+      </div>` : ''}
 
       <!-- Full width: Fisicoquímicos -->
       ${fqIds.length > 0 ? `

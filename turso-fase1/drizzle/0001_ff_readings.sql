@@ -1,0 +1,1 @@
+ALTER TABLE `logs` ADD `ff_readings` text;

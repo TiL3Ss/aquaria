@@ -25,6 +25,7 @@ export interface Module {
 }
 
 export interface Log {
+  ff_readings?: string | null
   id: string
   user_id: string
   module_id: string

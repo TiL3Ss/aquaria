@@ -74,6 +74,7 @@ export const logs = sqliteTable(
     created_at: createdAt(),
     updated_at: updatedAt(),
     additional_operators: text('additional_operators'),
+    ff_readings: text('ff_readings'),
   },
   (t) => [uniqueIndex('logs_module_id_log_date_shift_key').on(t.module_id, t.log_date, t.shift)],
 )

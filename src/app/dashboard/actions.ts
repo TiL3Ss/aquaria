@@ -5,7 +5,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect }        from 'next/navigation'
 import { createClient, dataWriteError, withDataWrite }    from '@/db/app-client'
 import type { Shift, LogFull, CustomChecklistTask } from '@/types'
-import { CHECKLIST_ITEMS, isFRY } from '@/types'
+import { encodeReadings } from '@/lib/ffReadings'
+import { CHECKLIST_ITEMS, isFRY, isFF } from '@/types'
 
 /* ─────────────────────────────────────────────────────────
    LOGS
@@ -174,6 +175,7 @@ export async function createLog(data: Record<string, unknown>) {
       const { data: log, error: logError } = await supabase
         .from('logs')
         .insert({
+          ...(isFF(moduleSlug) && data.ffDraft !== undefined ? { ff_readings: encodeReadings(data.ffDraft) } : {}),
           user_id:              user.id,
           module_id:            module.id,
           log_date:             date,
@@ -331,16 +333,23 @@ export async function updateLog(logId: string, data: Record<string, unknown>) {
 
   try {
     const result = await withDataWrite(supabase, async supabase => {
-      const { data: ownedLog } = await supabase.from('logs').select('id').eq('id', logId).eq('user_id', user.id)
+      const { data: ownedLog } = await supabase.from('logs').select('id,module_id').eq('id', logId).eq('user_id', user.id)
       if (!ownedLog?.length) return { error: 'No tienes permiso para editar esta bitácora' }
 
-      await supabase.from('logs')
+      const ff = data.ffDraft !== undefined
+      if (ff) {
+        const { data: module } = await supabase.from('modules').select('id').eq('slug', 'ff').single()
+        if (!module || module.id !== ownedLog[0].module_id) return { error: 'El turno no corresponde a FF' }
+      }
+      const { error: logError } = await supabase.from('logs')
         .update({
+          ...(ff ? { ff_readings: encodeReadings(data.ffDraft) } : {}),
           operator_name:        data.operator_name as string,
           notes:                (data.notes as string) || null,
           additional_operators: data.additional_operators as string | null,
         })
-        .eq('id', logId)
+        .eq('id', logId).eq('user_id', user.id)
+      if (logError) return { error: logError.message }
 
       await supabase.from('log_parameters')
         .update({
