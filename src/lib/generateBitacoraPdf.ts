@@ -1,3 +1,4 @@
+import { showPrintPreview } from './printPreview'
 // src/lib/generateBitacoraPdf.ts
 
 import { blowerAlert, blowerLabel, extras, formatReadings, tanks } from '@/lib/ffReadings'
@@ -451,11 +452,9 @@ export function generateBitacoraPdf(
       display: flex; justify-content: space-between; font-size: 7.5px; color: #aaa;
     }
 
-    .no-print { margin-bottom: 10px; display: flex; gap: 8px; }
 
     @media print {
       body { padding: 8px 12px; font-size: 8.5px; }
-      .no-print { display: none !important; }
       @page { margin: 0.7cm; size: A4 landscape; }
     }
   `
@@ -626,17 +625,6 @@ export function generateBitacoraPdf(
     </div>
   </div>
 
-  <div class="no-print">
-    <button onclick="window.print()"
-      style="padding:7px 18px;background:#3b82f6;color:#fff;border:none;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;">
-      Guardar como PDF / Imprimir
-    </button>
-    <button onclick="window.close()"
-      style="padding:7px 14px;background:#f3f4f6;color:#374151;border:none;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;">
-      Cerrar
-    </button>
-  </div>
-
   ${isFRY(module) ? fryContent : defaultContent}
 
   <div class="footer">
@@ -647,11 +635,5 @@ export function generateBitacoraPdf(
 </body>
 </html>`
 
-  const win = window.open('', '_blank', 'width=1100,height=780')
-  if (!win) {
-    alert('El navegador bloqueó la ventana emergente. Permite ventanas emergentes para este sitio.')
-    return
-  }
-  win.document.write(html)
-  win.document.close()
+  showPrintPreview(html)
 }

@@ -1,3 +1,4 @@
+import { showPrintPreview } from './printPreview'
 // src/lib/generateAlimentacionPdf.ts
 
 import type { SobranteVariant, DietaVariant, FfTkId, PlanRowCell } from '@/types/index'
@@ -385,10 +386,8 @@ const realHeaders = is2Cal
     .nota-neg { color: #ef4444; }
     .nota-pos { color: #059669; }
 
-    .no-print { margin-bottom: 10px; display: flex; gap: 8px; }
     @media print {
       body { padding: 8px 12px; font-size: 8px; }
-      .no-print { display: none !important; }
       @page { margin: 0.7cm; size: A4 landscape; }
     }
   `
@@ -412,17 +411,6 @@ const realHeaders = is2Cal
       <span class="badge">FF · Turno Noche</span>
       <div class="print-date">Impreso: ${new Date().toLocaleString('es-CL')}</div>
     </div>
-  </div>
-
-  <div class="no-print">
-    <button onclick="window.print()"
-      style="padding:7px 18px;background:#3b82f6;color:#fff;border:none;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;">
-      Guardar como PDF / Imprimir
-    </button>
-    <button onclick="window.close()"
-      style="padding:7px 14px;background:#f3f4f6;color:#374151;border:none;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;">
-      Cerrar
-    </button>
   </div>
 
   <!-- Info panel -->
@@ -516,11 +504,5 @@ const realHeaders = is2Cal
 </body>
 </html>`
 
-  const win = window.open('', '_blank', 'width=1200,height=800')
-  if (!win) {
-    alert('El navegador bloqueó la ventana emergente. Permite ventanas emergentes para este sitio.')
-    return
-  }
-  win.document.write(html)
-  win.document.close()
+  showPrintPreview(html)
 }
