@@ -375,7 +375,7 @@ export function generateBitacoraPdf(
     .full-width-3  { grid-column: 1 / -1; }
 
     /* Bloques */
-    .block { }
+    .block { min-width: 0; overflow-wrap: anywhere; }
     .block-title {
       font-size: 7.5px; font-weight: 700; text-transform: uppercase;
       letter-spacing: 0.06em; color: #888;
@@ -385,8 +385,8 @@ export function generateBitacoraPdf(
     /* Rows */
     .row { display: flex; gap: 4px; padding: 1.5px 0; border-bottom: 1px solid #f3f4f6; }
     .row:last-child { border-bottom: none; }
-    .label { color: #666; min-width: 100px; flex-shrink: 0; font-size: 8.5px; }
-    .value { font-weight: 500; color: #111; font-size: 8.5px; }
+    .label { color: #666; flex: 0 1 100px; min-width: 0; font-size: 8.5px; }
+    .value { flex: 1; min-width: 0; font-weight: 500; color: #111; font-size: 8.5px; }
 
     /* Grids */
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
@@ -453,6 +453,19 @@ export function generateBitacoraPdf(
     }
 
 
+    .row .label { flex-basis: 46%; }
+    @media screen and (max-width: 620px) {
+      body { padding: 12px; }
+      .main-grid, .main-grid-fry, .fq-wrapper, .tk-pair { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .header, .footer { flex-wrap: wrap; gap: 6px; }
+      .block-title, .grid-label { font-size: 10px; }
+      .row { padding: 4px 0; gap: 10px; }
+      .row .label, .row .value, .fq-table, .grid-value, .check-label { font-size: 11px; }
+      .row .value { text-align: right; }
+      .fq-table th, .fq-table td { padding: 4px 2px; }
+      .checklist { columns: 1; }
+      .mr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     @media print {
       body { padding: 8px 12px; font-size: 8.5px; }
       @page { margin: 0.7cm; size: A4 landscape; }
