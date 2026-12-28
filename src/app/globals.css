@@ -667,3 +667,16 @@ body { background: var(--aq-canvas); color: var(--aq-ink); }
   .aq-fish-readings :is(th, td), .aq-compact-readings :is(th, td) { padding-inline: 3px; }
   .aq-compact-readings input, .aq-fish-readings input { width: 100%; min-width: 0; }
 }
+
+.aq-egg-entry {
+  display: flex; justify-content: center; align-items: center; gap: 7px;
+  grid-column: 1 / -1; min-height: 44px; padding: 6px 10px;
+  background: light-dark(#ffead5, #492c1b); color: light-dark(#963d08, #ffc28f);
+  border: 1px solid light-dark(#f6b475, #995025); border-radius: 15px;
+  font-size: .88rem; font-weight: 650;
+}
+.aq-egg-entry:is(:hover,:focus-visible) { border-color: #f58220; }
+@media (min-width: 760px) {
+  .aq-dash-nav:has(.aq-egg-entry) { grid-template-columns: repeat(4,minmax(0,152px)) minmax(168px,191px); justify-content:center; }
+  .aq-egg-entry { grid-column:auto; }
+}

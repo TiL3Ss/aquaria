@@ -10,7 +10,7 @@ import { logout } from '@/app/auth/actions'
 import { getLogsForMonth } from './actions'
 import Image from "next/image"
 import libro from "@/IMG/librob.png"
-import { BookOpen, CalendarDays, Droplets, Fish, FlaskConical, LayoutGrid, LogOut as Salir, Sprout, Warehouse, Waves } from 'lucide-react'
+import { BookOpen, Bubbles, CalendarDays, Droplets, Fish, FlaskConical, LayoutGrid, LogOut as Salir, Sprout, Warehouse, Waves } from 'lucide-react'
 import Muestreo from '@/components/Muestreo'
 import ContentSkeleton from '@/components/ui/ContentSkeleton'
 
@@ -28,6 +28,7 @@ const SHIFT_COLORS: Record<Shift, string> = {
   dia: '#FCD900',
   tarde: '#E8630A',
 }
+const SEEDING_COLOR = '#F58220'
 const SAMPLING_COLOR = '#06D6A0'
 
 const MODULE_ORDER = ['hat', 'ff', 'fry1', 'fry2', 'terraza', 'ongrowing', 'bodega']
@@ -70,6 +71,7 @@ export default function DashboardClient({ profile, dbModules }: Props) {
   const [month,          setMonth]          = useState(initialMonth)
   const [selectedDay,    setSelectedDay]    = useState<number | null>(initialDay)
   const [logsMap,     setLogsMap]     = useState<Record<string, Record<Shift, boolean>>>({})
+  const [siembrasMap, setSiembrasMap] = useState<Record<string, boolean>>({})
   const [muestreosMap, setMuestreosMap] = useState<Record<string, boolean>>({})
   const [nocheDietaMap, setNocheDietaMap] = useState<Record<string, boolean>>({})
   const [loadedMonth, setLoadedMonth] = useState<string | null>(null)
@@ -106,10 +108,11 @@ export default function DashboardClient({ profile, dbModules }: Props) {
     if (showPicker || !selectedModule.slug) return
     let current = true
     getLogsForMonth(selectedModule.slug, year, month + 1)
-      .then(({ logs, muestreos, nocheDieta }) => {
+      .then(({ logs, muestreos, nocheDieta, siembras }) => {
         if (!current) return
         setLogsMap(logs)
         setMuestreosMap(muestreos)
+        setSiembrasMap(siembras)
         setNocheDietaMap(nocheDieta)
         setLoadedMonth(monthKey)
         setCalendarError(null)
@@ -287,6 +290,11 @@ export default function DashboardClient({ profile, dbModules }: Props) {
         <button type="button" aria-pressed={selectedDay !== null} onClick={() => { if (selectedDay === null) pickToday() }} data-destination="logs"><span className="aq-dash-nav-icon"><BookOpen size={19} aria-hidden /></span><span>Bitácora</span></button>
         <button type="button" onClick={openSampling} data-destination="sample"><span className="aq-dash-nav-icon"><FlaskConical size={19} aria-hidden /></span><span>Muestreo</span></button>
         <button type="button" onClick={() => router.push('/bodega')} data-destination="stock"><span className="aq-dash-nav-icon"><Warehouse size={19} aria-hidden /></span><span>Bodega</span></button>
+        {selectedModule.slug === 'hat' && (
+          <a href="/hatchery/recepcion" className="aq-egg-entry">
+            <Bubbles size={21} aria-hidden /> Recepción de ovas
+          </a>
+        )}
       </nav>
 
       {/* ══ SIDEBAR DRAWER ══ */}
@@ -350,6 +358,7 @@ export default function DashboardClient({ profile, dbModules }: Props) {
 
       {/* ══ MAIN CONTENT ══ */}
       <main className="aq-wide aq-dashboard">
+
           <div className="aq-calendar animate-fade-in space-y-3" data-has-day={selectedDay !== null}>
             <div className="bg-aq-surface rounded-3xl card-shadow overflow-hidden">
               <div className="px-5 pt-4 pb-3 flex items-center justify-between">
@@ -393,11 +402,13 @@ export default function DashboardClient({ profile, dbModules }: Props) {
                   if (loadingLogs) return <span key={day} className="aq-calendar-skeleton aq-skeleton" aria-hidden />
                   const date = dateStr(day)
                   const shifts: Partial<Record<Shift, boolean>> = calendarError === monthKey ? {} : logsMap[date] ?? {}
+                  const seeded = selectedModule.slug === 'hat' && calendarError !== monthKey && Boolean(siembrasMap[date])
                   const sampled = calendarError !== monthKey && Boolean(muestreosMap[date])
                   const recorded = CALENDAR_SHIFTS.filter(shift => shifts[shift])
                   const label = [
                     `${day} de ${MONTHS[month]} de ${year}`,
                     ...recorded.map(shift => `Turno ${SHIFT_LABELS[shift]} registrado`),
+                    ...(seeded ? ['Siembra de ovas registrada'] : []),
                     ...(sampled ? ['Muestreo registrado'] : []),
                   ].join(', ')
 
@@ -406,13 +417,15 @@ export default function DashboardClient({ profile, dbModules }: Props) {
                       aria-current={date === todayStr ? 'date' : undefined} aria-label={label}
                       onClick={() => setSelectedDay(day)}>
                       <span>{day}</span>
-                      {(recorded.length > 0 || sampled) && (
+                      {(recorded.length > 0 || sampled || seeded) && (
                         <svg className="aq-date-rings" viewBox="0 0 48 48" aria-hidden>
                           {CALENDAR_SHIFTS.map((shift, segment) => shifts[shift] && (
                             <circle key={shift} cx="24" cy="24" r="22"
                               pathLength="300" fill="none" stroke={SHIFT_COLORS[shift]} strokeWidth="2.5"
                               strokeDasharray="96 204" strokeDashoffset={-segment * 100} vectorEffect="non-scaling-stroke" />
                           ))}
+                          {seeded && <circle cx="24" cy="24" r={sampled ? 14 : 17}
+                            fill="none" stroke={SEEDING_COLOR} strokeWidth="2" vectorEffect="non-scaling-stroke" />}
                           {sampled && <circle cx="24" cy="24" r="17"
                             fill="none" stroke={SAMPLING_COLOR} strokeWidth="1.8" vectorEffect="non-scaling-stroke" />}
                         </svg>
@@ -450,6 +463,7 @@ export default function DashboardClient({ profile, dbModules }: Props) {
                 <span key={shift}><i style={{ backgroundColor: SHIFT_COLORS[shift] }} aria-hidden />{SHIFT_LABELS[shift]}</span>
               ))}
               <span><i style={{ borderColor: SAMPLING_COLOR }} aria-hidden />Muestreo</span>
+              {selectedModule.slug === 'hat' && <span><i style={{ borderColor: SEEDING_COLOR }} aria-hidden />Siembra de ovas</span>}
             </div>
           </div>
 
